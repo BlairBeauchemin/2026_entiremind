@@ -10,6 +10,8 @@ import {
 import { buildUpgradeLink } from "@/lib/billing/token";
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { queueMetaEvent } from "@/lib/meta/capi";
+import { metaContextFromMetadata } from "@/lib/billing/checkout";
 
 /**
  * Look up the phone + name behind a Stripe customer so lifecycle events can
@@ -152,6 +154,30 @@ export async function POST(request: NextRequest) {
           console.error("Error updating subscription after checkout:", error);
         } else {
           console.log(`Subscription activated for user ${userId}: ${plan}`);
+        }
+
+        // Report the purchase to Meta with what Stripe actually charged.
+        // event_id = the Checkout Session id, which the browser's purchase
+        // event also uses (success_url carries it), so Meta counts it once;
+        // a Stripe retry of this webhook is dropped by Meta the same way.
+        if (session.amount_total != null && session.currency) {
+          const amount = session.amount_total;
+          const currency = session.currency;
+          queueMetaEvent({
+            eventName: "Purchase",
+            eventId: session.id,
+            user: {
+              email: session.customer_details?.email ?? null,
+              phone: session.customer_details?.phone ?? null,
+              externalId: userId,
+              ...metaContextFromMetadata(session.metadata),
+            },
+            customData: {
+              currency: currency.toUpperCase(),
+              value: amount / 100,
+              ...(plan ? { content_name: plan } : {}),
+            },
+          });
         }
         break;
       }

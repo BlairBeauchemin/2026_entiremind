@@ -10,7 +10,7 @@ import {
   cleanPhoneNumber,
   isValidUSPhone,
 } from "@/lib/utils/phone";
-import { analytics } from "@/lib/analytics";
+import { analytics, newEventId } from "@/lib/analytics";
 
 const SMS_CONSENT_LANGUAGE =
   "I agree to receive recurring automated SMS messages from Entiremind (up to 2 msgs/day depending on engagement). Msg & data rates may apply. Reply HELP for help or STOP to cancel. Consent not required for purchase.";
@@ -92,10 +92,14 @@ export function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
     setIsSubmitting(true);
 
     try {
+      // One id for this signup: sent to the API (Conversions API) and with
+      // the dataLayer event (Meta Pixel), so Meta counts it once.
+      const eventId = newEventId();
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          eventId,
           name,
           email,
           phone: cleanPhoneNumber(phone),
@@ -112,6 +116,7 @@ export function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
       }
 
       analytics.generateLead({
+        event_id: eventId,
         lead_source: "waitlist_modal",
         modal_version: "two_step",
       });

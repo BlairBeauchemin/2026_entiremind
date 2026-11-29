@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
+import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { scoreProfile } from "@/lib/persona/score";
 import {
   INTENTION_CATEGORIES,
@@ -54,6 +55,8 @@ const payloadSchema = z.object({
   answers: quizAnswersSchema,
   /** Share attribution — validated against the share-slug allowlist below. */
   source: z.string().max(40).optional(),
+  /** The id the browser also sends with its Pixel Lead (Meta dedup). */
+  eventId: z.string().max(64).optional(),
   /** Honeypot — humans never see this field; bots that fill it get a 200 no-op. */
   website: z.string().optional().default(""),
 });
@@ -80,6 +83,7 @@ export async function POST(request: NextRequest) {
       answers,
       source,
       website,
+      eventId,
     } = parsed.data;
 
     // Honeypot tripped: pretend success, store nothing.
@@ -177,6 +181,17 @@ export async function POST(request: NextRequest) {
         }
       }
     }
+
+    // The browser reports this as a Lead whether the email is new or a
+    // retake, so the server copy does too, with the same event id.
+    const metaContext = metaContextFrom(request.headers, request.cookies);
+    const metaEventId = eventIdOrNew(eventId);
+    queueMetaEvent({
+      eventName: "Lead",
+      eventId: metaEventId,
+      eventSourceUrl: request.headers.get("referer") ?? undefined,
+      user: { email, phone: phone || null, ...metaContext },
+    });
 
     return NextResponse.json(
       { success: true, archetype: profile.archetype },

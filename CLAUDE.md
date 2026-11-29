@@ -409,6 +409,11 @@ it's your turn." Any change to the consent flow may need Twilio re-approval.
      completes, `Purchase` from the Stripe webhook with the real amount (`event_id` = the
      Checkout Session id, dedup with the browser Pixel). Capture `_fbp` / `_fbc` / `fbclid`
      at signup for match quality. Access token lives in a Vercel env var only.
+   - **Built (branch `claude/meta-tracking`):** `src/lib/meta/capi.ts` sends `Lead`
+     (`/api/leads`, `/api/quiz/lead`), `StartTrial` (`completeFullOnboarding`, first time
+     only) and `Purchase` (Stripe webhook, real `amount_total`); dedup ids and the GTM tag
+     recipe are in `docs/marketing/gtm-setup.md`. No-op until `META_PIXEL_ID` and
+     `META_CAPI_ACCESS_TOKEN` are set in Vercel.
    - **Later, retention signals:** an early `Engaged` event (e.g. N replies in the trial's
      first week, threshold from real retention data) inside Meta's attribution window;
      predicted LTV on `Purchase`; value-based lookalikes from paying customers' real spend;
@@ -1127,6 +1132,11 @@ OPENAI_API_KEY         # if using openai
 
 # Admin
 ADMIN_EMAIL
+
+# Meta Conversions API (src/lib/meta/capi.ts; no-op until both are set)
+META_PIXEL_ID
+META_CAPI_ACCESS_TOKEN
+META_CAPI_TEST_EVENT_CODE   # Preview only: routes events to Events Manager → Test Events
 ```
 
 **Deploy Commands:**

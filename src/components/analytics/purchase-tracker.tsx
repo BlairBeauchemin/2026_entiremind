@@ -24,19 +24,23 @@ export function PurchaseTracker({
   const router = useRouter();
   const searchParams = useSearchParams();
   const success = searchParams.get("success") === "true";
+  const checkoutSessionId = searchParams.get("session_id");
 
   useEffect(() => {
     if (!success) return;
     if (!sessionStorage.getItem(STORAGE_KEY)) {
       sessionStorage.setItem(STORAGE_KEY, "1");
-      // Webhook may not have landed yet, so the subscription ID (the ideal
-      // transaction_id for cross-platform dedup) can be missing.
-      const transactionId = stripeSubscriptionId || `purchase_${Date.now()}`;
+      // The Checkout Session id (from success_url) is the id the Stripe
+      // webhook reports to Meta's Conversions API, so the two copies of this
+      // purchase dedupe. Older links lack it: fall back to the subscription
+      // id, which may be missing if the webhook hasn't landed yet.
+      const transactionId =
+        checkoutSessionId || stripeSubscriptionId || `purchase_${Date.now()}`;
       const purchasedPlan: PlanId = plan === "yearly" ? "yearly" : "monthly";
       analytics.purchase(purchasedPlan, transactionId);
     }
     router.replace("/dashboard/settings");
-  }, [success, plan, stripeSubscriptionId, router]);
+  }, [success, checkoutSessionId, plan, stripeSubscriptionId, router]);
 
   return null;
 }

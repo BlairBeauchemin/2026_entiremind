@@ -19,7 +19,9 @@ change pixels.
 | GA4 Measurement ID | `G-XXXXXXXXXX` | analytics.google.com → Admin → Data Streams → Web | GTM: Google Tag |
 | Google Ads Conversion ID | `AW-XXXXXXXXX` | ads.google.com → Goals → Conversions → new conversion action | GTM: conversion + remarketing tags |
 | Google Ads conversion labels | one per conversion action | shown when you create each conversion action | GTM: each Ads conversion tag |
-| Meta Pixel ID | `XXXXXXXXXXXXXXX` (15–16 digits) | business.facebook.com → Events Manager → Data Sources | GTM: Custom HTML tags |
+| Meta Pixel ID | `XXXXXXXXXXXXXXX` (15–16 digits) | business.facebook.com → Events Manager → Data Sources | GTM: Custom HTML tags **and** `META_PIXEL_ID` (Vercel, for the Conversions API) |
+| Meta Conversions API token | long secret | Events Manager → dataset → Settings → Conversions API → Generate access token | `META_CAPI_ACCESS_TOKEN` (Vercel only — never in code or chat) |
+| Meta test event code | `TEST12345` | Events Manager → Test Events → Server | `META_CAPI_TEST_EVENT_CODE` (Vercel **Preview** only) |
 | TikTok Pixel ID | `XXXXXXXXXXXXXXXXXX` | ads.tiktok.com → Assets → Events → Web Events | GTM: Custom HTML tags |
 
 ### Env var setup
@@ -56,8 +58,9 @@ Purchase values are the placeholder prices in `src/lib/analytics.ts`
 ## 3. GTM Variables to create
 
 **Data Layer Variables** (Variables → New → Data Layer Variable), named
-exactly after the key: `value`, `currency`, `transaction_id`, `items`,
-`cta_location`, `form_location`, `lead_source`, `modal_version`, `method`.
+exactly after the key: `event_id`, `value`, `currency`, `transaction_id`,
+`items`, `cta_location`, `form_location`, `lead_source`, `modal_version`,
+`method`.
 
 **Constants** (Variables → New → Constant) so you paste each platform ID
 once: `GA4 Measurement ID`, `Ads Conversion ID`, `Meta Pixel ID`,
@@ -109,18 +112,46 @@ Recommended: event-based.
 3. **Remarketing tag** — trigger: All Pages (enables audience building).
 
 ### Meta (Facebook/Instagram) Pixel
-GTM has no native Meta template, so use **Custom HTML** tags:
-1. **Base pixel** — the standard `fbq('init', '{{Meta Pixel ID}}'); fbq('track', 'PageView');`
-   snippet from Events Manager. Trigger: All Pages + History Change.
-2. **Event tags** (each fires the matching Custom Event trigger, with tag
-   sequencing set to fire the base pixel first):
-   - `generate_lead` → `fbq('track', 'Lead');`
-   - `sign_up` → `fbq('track', 'CompleteRegistration');`
-   - `begin_checkout` → `fbq('track', 'InitiateCheckout', {value: {{value}}, currency: '{{currency}}'});`
-   - `purchase` → `fbq('track', 'Purchase', {value: {{value}}, currency: '{{currency}}'}, {eventID: '{{transaction_id}}'});`
+Built by hand on our own events. **Skip** Meta's automatic setup, "Meta Ads
+Data Advisor", the GTM partner integration and automatic events: they guess
+at conversions and want access to the container.
 
-   The `eventID` on Purchase enables dedup if you later add the Conversions
-   API (server-side).
+GTM has no native Meta template, so use **Custom HTML** tags:
+1. **Meta – Base + PageView**: Meta's standard snippet, with the init
+   guarded so it runs once even though the tag fires again on soft
+   navigations:
+   ```html
+   <script>
+   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+   n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+   n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+   t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+   document,'script','https://connect.facebook.net/en_US/fbevents.js');
+   if (!window.__emFbqInit) { fbq('init', '{{Meta Pixel ID}}'); window.__emFbqInit = true; }
+   fbq('track', 'PageView');
+   </script>
+   ```
+   Triggers: All Pages + History Change.
+2. **Event tags** (each on its Custom Event trigger; Advanced Settings → Tag
+   Sequencing → fire "Meta – Base + PageView" before):
+   - `generate_lead` → `fbq('track', 'Lead', {}, {eventID: '{{event_id}}'});`
+   - `purchase` → `fbq('track', 'Purchase', {value: {{value}}, currency: '{{currency}}'}, {eventID: '{{transaction_id}}'});`
+   - At launch, also: `sign_up` → `CompleteRegistration`, `begin_checkout`
+     → `InitiateCheckout` with value and currency.
+
+**Deduplication with the Conversions API.** The server reports the same
+conversions from `src/lib/meta/capi.ts` (no-op until `META_PIXEL_ID` and
+`META_CAPI_ACCESS_TOKEN` are set):
+
+| Meta event | Server sends it from | Shared `event_id` |
+|---|---|---|
+| `Lead` | `/api/leads` and `/api/quiz/lead`, after the lead saves | a UUID the form makes (`newEventId()`) and sends both to the API and as `event_id` on `generate_lead` |
+| `StartTrial` | `completeFullOnboarding`, first time only | `start_trial_{user id}` (server only — no browser tag) |
+| `Purchase` | Stripe webhook `checkout.session.completed`, with Stripe's real `amount_total` and currency | the Checkout Session id: `success_url` carries `session_id`, and `PurchaseTracker` uses it as `transaction_id` |
+
+The browser sends `_fbp` / `_fbc`, IP and user agent with each request; for
+Purchase they ride on the Checkout Session's metadata to the webhook.
+Emails, phones and our user id are SHA-256 hashed before they leave.
 
 ### TikTok Pixel
 Also **Custom HTML** (or the TikTok template from the Community Template
@@ -163,11 +194,8 @@ Gallery):
   traffic. Currently GTM loads unconditionally (US-only traffic assumption).
 - **Real plan prices** in `PLAN_VALUES` (`src/lib/analytics.ts`) — currently
   placeholder $29 / $199.
-- **True transaction ID**: append `session_id={CHECKOUT_SESSION_ID}` to the
-  `success_url` in `src/app/api/checkout/route.ts` and pass it through
-  `PurchaseTracker` instead of falling back to a timestamp when the Stripe
-  webhook hasn't landed yet.
-- **Server-side events**: Meta Conversions API and TikTok Events API for
-  resilience against ad blockers / iOS; the Purchase `eventID` is already
-  wired for Meta dedup.
+- ~~**True transaction ID**~~: done — `success_url` carries
+  `session_id={CHECKOUT_SESSION_ID}` and `PurchaseTracker` uses it.
+- **Server-side events**: ~~Meta Conversions API~~ done (see the Meta
+  section); TikTok Events API still to do, on the same pattern.
 - **Server-side GTM** if volume ever justifies it.

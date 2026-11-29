@@ -48,6 +48,16 @@ export function trackEvent(event: string, params: DataLayerObject = {}) {
   window.dataLayer.push({ event, ...params });
 }
 
+/**
+ * A fresh id for one conversion. The browser sends it with the dataLayer
+ * event (the Meta Pixel tag in GTM uses it as eventID) and to our API, which
+ * reports the same conversion to Meta's Conversions API with the same id, so
+ * Meta counts it once.
+ */
+export function newEventId(): string {
+  return crypto.randomUUID();
+}
+
 export type CtaLocation = "nav" | "hero" | "benefits" | "intro" | "bottom_cta";
 /**
  * Which signup UI produced the event: the SMS-consent modals ("single",
@@ -78,8 +88,12 @@ export const analytics = {
     });
   },
 
-  /** Waitlist form submitted successfully (lead saved). */
+  /**
+   * Waitlist form submitted successfully (lead saved). `event_id` is the id
+   * the form also sent to /api/leads (see newEventId).
+   */
   generateLead(params: {
+    event_id: string;
     lead_source: string;
     modal_version: ModalVersion;
     form_location?: FormLocation;
@@ -137,9 +151,10 @@ export const analytics = {
    * Email gate submitted successfully — this IS the lead conversion, so it
    * also fires GA4 generate_lead (same event the waitlist modals use).
    */
-  quizGateSubmit(archetype: string, withPhone: boolean) {
+  quizGateSubmit(archetype: string, withPhone: boolean, eventId: string) {
     trackEvent("quiz_gate_submit", { archetype, with_phone: withPhone });
     trackEvent("generate_lead", {
+      event_id: eventId,
       currency: CURRENCY,
       value: 0,
       lead_source: "quiz",
