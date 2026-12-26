@@ -1080,6 +1080,11 @@ OPENAI_API_KEY         # if using openai
 
 # Admin
 ADMIN_EMAIL
+
+# Meta Conversions API (src/lib/meta/capi.ts; no-op until both are set)
+META_PIXEL_ID
+META_CAPI_ACCESS_TOKEN
+META_CAPI_TEST_EVENT_CODE   # Preview only: routes events to Events Manager → Test Events
 ```
 
 **Deploy Commands:**

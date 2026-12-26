@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
+import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 
 export async function POST(request: NextRequest) {
   try {
@@ -144,6 +145,22 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
+
+    // The server copy of the browser Pixel's Lead, with the same event id
+    // (the form sends it), so Meta counts this signup once. Sent after the
+    // response, so Meta never delays the visitor.
+    const metaContext = metaContextFrom(request.headers, request.cookies);
+    const eventId = eventIdOrNew(body.eventId);
+    queueMetaEvent({
+      eventName: "Lead",
+      eventId,
+      eventSourceUrl: request.headers.get("referer") ?? undefined,
+      user: {
+        email,
+        phone: hasPhone ? phone : null,
+        ...metaContext,
+      },
+    });
 
     return NextResponse.json(
       { success: true, message: "Lead captured" },

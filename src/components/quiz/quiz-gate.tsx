@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { analytics } from "@/lib/analytics";
+import { analytics, newEventId } from "@/lib/analytics";
 import { archetypeDisplayName } from "@/lib/persona/share";
 import type { PersonaProfile, QuizAnswers } from "@/lib/persona/types";
 
@@ -60,10 +60,14 @@ export function QuizGate({
 
     setSubmitting(true);
     try {
+      // One id for this signup: sent to the API (Conversions API) and with
+      // the dataLayer event (Meta Pixel), so Meta counts it once.
+      const eventId = newEventId();
       const res = await fetch("/api/quiz/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          eventId,
           name: name.trim(),
           email: email.trim(),
           phone: phone.trim(),
@@ -80,7 +84,11 @@ export function QuizGate({
         setSubmitting(false);
         return;
       }
-      analytics.quizGateSubmit(profile.archetype, Boolean(phone.trim()));
+      analytics.quizGateSubmit(
+        profile.archetype,
+        Boolean(phone.trim()),
+        eventId,
+      );
       onUnlocked(name.trim());
     } catch {
       setError("Something went wrong — please try again");

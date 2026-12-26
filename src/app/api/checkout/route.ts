@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { type PlanType } from "@/lib/stripe";
 import { resolveAppOrigin } from "@/lib/app-url";
 import { createCheckoutSessionForUser } from "@/lib/billing/checkout";
+import { metaContextFrom } from "@/lib/meta/capi";
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
       email: user.email ?? null,
       plan,
       origin: resolveAppOrigin(request),
+      metaContext: metaContextFrom(request.headers, request.cookies),
     });
 
     return NextResponse.json({ url }, { status: 200 });

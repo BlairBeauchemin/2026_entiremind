@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { cookies, headers } from "next/headers";
+import { metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { sendSms, sendWelcomeSms } from "@/lib/sms";
 import { generateMessageForUser } from "@/lib/ai";
 import {
@@ -289,20 +291,37 @@ export async function completeFullOnboarding(
   // re-onboarding must not extend it).
   const trialEndsAt = new Date();
   trialEndsAt.setDate(trialEndsAt.getDate() + TRIAL_DAYS);
-  const { error: trialError } = await adminClient
+  const { data: trialRows, error: trialError } = await adminClient
     .from("subscriptions")
     .update({ trial_ends_at: trialEndsAt.toISOString() })
     .eq("user_id", user.id)
-    .is("trial_ends_at", null);
+    .is("trial_ends_at", null)
+    .select("user_id");
   if (trialError) {
     console.error("Failed to set trial_ends_at:", trialError.message);
   }
+  // True only the first time: re-onboarding never restarts the trial.
+  const trialStarted = !trialError && (trialRows?.length ?? 0) > 0;
 
   const { data: userData } = await supabase
     .from("users")
     .select("name, phone")
     .eq("id", user.id)
     .single();
+
+  // Tell Meta a trial started (server only: no browser Pixel tag for it).
+  // The id is fixed per person, so a retried request still counts once.
+  if (trialStarted) {
+    const metaContext = metaContextFrom(await headers(), await cookies());
+    const email = user.email;
+    const phone = userData?.phone ?? null;
+    queueMetaEvent({
+      eventName: "StartTrial",
+      eventId: `start_trial_${user.id}`,
+      user: { email, phone, externalId: user.id, ...metaContext },
+      customData: { currency: "USD", value: 0 },
+    });
+  }
 
   if (userData?.phone) {
     try {

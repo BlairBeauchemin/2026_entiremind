@@ -17,6 +17,11 @@ Now: design tweaks to the landing page (`claude/landing-design-tweaks`).
    Capture `_fbp`/`_fbc`/`fbclid` at signup. Token in a Vercel env var only. Later:
    `Engaged` event, predicted LTV, value-based lookalikes. Guide:
    `docs/marketing/gtm-setup.md`.
+   **Built (branch `claude/meta-tracking`):** `src/lib/meta/capi.ts` sends `Lead`
+   (`/api/leads`, `/api/quiz/lead`), `StartTrial` (`completeFullOnboarding`, first time
+   only) and `Purchase` (Stripe webhook, real `amount_total`). No-op until
+   `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` are set in Vercel. GTM tags in progress;
+   publish the container only after the branch is on `main`.
 2. **Wire up email** — email-only leads (`leads.phone IS NULL`) are promised "We'll email
    your invitation"; decide what a new signup receives (ActiveCampaign sync exists).
 3. **Make ads** — `/lp/form`, `/lp/modal`, `/lp/phone-first` are ready as destinations.

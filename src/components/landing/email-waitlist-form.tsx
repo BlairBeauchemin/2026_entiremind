@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { analytics, type FormLocation } from "@/lib/analytics";
+import { analytics, newEventId, type FormLocation } from "@/lib/analytics";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -76,10 +76,14 @@ export function EmailWaitlistForm({
 
     setIsSubmitting(true);
     try {
+      // One id for this signup: sent to the API (Conversions API) and with
+      // the dataLayer event (Meta Pixel), so Meta counts it once.
+      const eventId = newEventId();
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          eventId,
           name: name.trim() || undefined,
           email: email.trim(),
           website,
@@ -99,6 +103,7 @@ export function EmailWaitlistForm({
       }
 
       analytics.generateLead({
+        event_id: eventId,
         lead_source:
           kind === "modal" ? "waitlist_email_modal" : "waitlist_inline",
         modal_version: version,
