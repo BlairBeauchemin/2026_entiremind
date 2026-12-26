@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
-import { resolve } from "path";
+import { readFileSync, readdirSync, statSync, existsSync } from "fs";
+import { join, relative, resolve } from "path";
 
 /**
  * Invariant: only the user writes their intention.
@@ -17,17 +17,35 @@ import { resolve } from "path";
  * write it forbids would live inside a Supabase call chain behind an LLM
  * response, where a mock-based test is easy to make pass without the invariant
  * actually holding.
+ *
+ * It is deny-by-default: every source file is scanned, and a write to
+ * `intentions` anywhere outside ALLOWED_WRITERS fails. A new cron, route or
+ * helper that starts writing intentions is caught without anyone having to
+ * remember to list it here.
  */
 
-const WRITE_METHODS = ["insert", "update", "upsert", "delete"];
+const WRITE_METHODS = ["insert", "update", "upsert", "delete"] as const;
 
-/** Files that may read intentions but must never write them. */
-const READ_ONLY_ON_INTENTIONS = [
-  "src/lib/ai/memory.ts",
-  "src/lib/ai/steer.ts",
-  "src/app/api/founder/intention-shifts/route.ts",
-  "src/app/api/cron/weekly-memory/route.ts",
-];
+/**
+ * The only places allowed to write intentions, and why. Adding an entry here
+ * is a product decision, not a test fix — the writer must be the user acting
+ * on their own account (or a fake simulator persona).
+ */
+const ALLOWED_WRITERS: Record<string, { functions: string[]; why: string }> = {
+  "src/lib/onboarding/actions.ts": {
+    functions: ["createInitialIntention", "updateIntention"],
+    why:
+      "the onboarding intention step and the dashboard edit dialog — the " +
+      "logged-in user writing their own intention through RLS",
+  },
+  "src/lib/simulator/personas.ts": {
+    functions: ["*"],
+    why: "seeds fake is_test personas for the founder simulator, never real users",
+  },
+};
+
+/** Directories scanned for writes. */
+const SCAN_ROOTS = ["src", "scripts"];
 
 function read(relPath: string): string {
   return readFileSync(resolve(process.cwd(), relPath), "utf8");
@@ -41,33 +59,86 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 }
 
+function sourceFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      if (name === "node_modules" || name.startsWith(".")) continue;
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(ts|tsx|js|mjs|cjs)$/.test(name) && !/\.(test|spec)\./.test(name))
+        out.push(relative(process.cwd(), full).split("\\").join("/"));
+    }
+  };
+  for (const root of SCAN_ROOTS) {
+    const abs = resolve(process.cwd(), root);
+    if (existsSync(abs)) walk(abs);
+  }
+  return out;
+}
+
+interface IntentionWrite {
+  file: string;
+  method: string;
+  /** Nearest enclosing top-level function, if any. */
+  fn: string | null;
+}
+
 /**
- * Find every `.from("intentions")` and return the call chain that follows it,
- * up to the end of the statement.
+ * Find every `.from("intentions")` followed, within the same statement, by a
+ * write method — and the function it sits in.
  */
-function intentionChains(source: string): string[] {
-  const chains: string[] = [];
+function intentionWrites(file: string): IntentionWrite[] {
+  const source = stripComments(read(file));
+  const writes: IntentionWrite[] = [];
   const marker = /\.from\(\s*["'`]intentions["'`]\s*\)/g;
   let match: RegExpExecArray | null;
   while ((match = marker.exec(source)) !== null) {
     const rest = source.slice(match.index + match[0].length);
     const end = rest.indexOf(";");
-    chains.push(end === -1 ? rest.slice(0, 400) : rest.slice(0, end));
+    const chain = end === -1 ? rest.slice(0, 400) : rest.slice(0, end);
+    const before = source.slice(0, match.index);
+    const fns = [
+      ...before.matchAll(
+        /(?:function\s+(\w+)\s*\(|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?\()/g,
+      ),
+    ];
+    const last = fns.at(-1);
+    const fn = last ? (last[1] ?? last[2] ?? null) : null;
+    for (const method of WRITE_METHODS) {
+      if (chain.includes(`.${method}(`)) writes.push({ file, method, fn });
+    }
   }
-  return chains;
+  return writes;
 }
 
+const allWrites = sourceFiles().flatMap(intentionWrites);
+
 describe("intention authorship", () => {
-  it.each(READ_ONLY_ON_INTENTIONS)("%s never writes to intentions", (file) => {
-    for (const chain of intentionChains(stripComments(read(file)))) {
-      for (const method of WRITE_METHODS) {
-        expect(
-          chain.includes(`.${method}(`),
-          `${file} calls .${method}() on the intentions table. Only the user ` +
-            `changes their own intention — detection nudges, it never writes.`,
-        ).toBe(false);
-      }
+  it("the scanner actually finds the known writers (guards against a silent no-op)", () => {
+    const files = new Set(allWrites.map((w) => w.file));
+    for (const file of Object.keys(ALLOWED_WRITERS)) {
+      expect(
+        files.has(file),
+        `${file} is an allowed intention writer but the scan found no write ` +
+          `in it. Either it moved (update ALLOWED_WRITERS) or the scanner broke.`,
+      ).toBe(true);
     }
+  });
+
+  it("nothing outside the allow-list writes to intentions", () => {
+    const offenders = allWrites.filter((w) => {
+      const allowed = ALLOWED_WRITERS[w.file];
+      if (!allowed) return true;
+      if (allowed.functions.includes("*")) return false;
+      return !w.fn || !allowed.functions.includes(w.fn);
+    });
+    expect(
+      offenders.map((w) => `${w.file} → .${w.method}() in ${w.fn ?? "top level"}`),
+      "Only the user changes their own intention — detection nudges, it never " +
+        "writes. If this is genuinely the user acting on their own account, add " +
+        "it to ALLOWED_WRITERS with a reason; otherwise remove the write.",
+    ).toEqual([]);
   });
 
   it("the founder route offers no way to apply a detected shift", () => {

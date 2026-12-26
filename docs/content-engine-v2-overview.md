@@ -6,7 +6,7 @@ works, which is why it's kept — but the product has moved on around it. See "W
 changed since this was written" at the bottom before acting on anything here.
 
 For current operations, use `docs/founder-ops-playbook.md`. For what is actually built,
-`CLAUDE.md`. For the original technical design, `docs/prds/2026-05-12-content-engine-v2.md`.
+`docs/system-reference.md`. For the original technical design, `docs/prds/2026-05-12-content-engine-v2.md`.
 
 ---
 
@@ -207,7 +207,7 @@ These were scoped out of Phase 1 intentionally — they're on the roadmap but re
 |---|---|
 | Read the original PRD | `docs/prds/2026-05-12-content-engine-v2.md` |
 | Read the technical implementation plan | `docs/plans/2026-05-12-content-engine-v2.md` |
-| See what was built (technical) | `CLAUDE.md` (search "Content Engine v2") |
+| See what was built (technical) | `docs/system-reference.md` (search "Content Engine v2") |
 | Edit soft-ack phrases | Supabase → Table Editor → `soft_acks` |
 | Tune content selection rules | Supabase → Table Editor → `content_selection_config` |
 | Review intention shift suggestions | `/dashboard/founder` |

@@ -7,7 +7,7 @@ import { ChevronDown } from "lucide-react";
 // Every answer describes what the product does, or will do at launch: one
 // AI-written prompt a day plus a short reply when someone texts back (src/lib/ai,
 // src/lib/acks) -- the "few a week up to one a day" pace choice is a launch
-// requirement on the roadmap in CLAUDE.md, not built yet;
+// requirement on the roadmap in docs/roadmap.md, not built yet;
 // silence is never punished (src/lib/reconnect.ts: one check-in that offers
 // PAUSE); STOP / PAUSE / RESUME are real keywords (the Twilio webhook); and the
 // waitlist form asks for email and an optional first name only, with no texts before

@@ -26,3 +26,6 @@ jobs:
 
       - name: Lint
         run: npm run lint:check
+
+      - name: Unit tests
+        run: npm run test:run

@@ -8,7 +8,7 @@ job is to read outcomes, turn knobs, and intervene by exception — not to be in
 path. If you ever find yourself doing repetitive per-item approval, that is a bug to
 report, not a duty to keep up with.
 
-For product context see `PRODUCT.md`; for what is actually built see `CLAUDE.md`.
+For product context see `PRODUCT.md`; for what is actually built see `docs/system-reference.md`.
 
 *Last reconciled against the code: 5 September 2026.*
 

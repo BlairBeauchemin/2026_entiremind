@@ -2,7 +2,6 @@ import { Navigation } from "@/components/landing/navigation";
 import { SacredHero } from "@/components/landing-v2/sacred-hero";
 import { SacredValues } from "@/components/landing-v2/sacred-values";
 import { SacredLoop } from "@/components/landing-v2/sacred-loop";
-import { SacredTestimonial } from "@/components/landing-v2/sacred-testimonial";
 import { SacredCTA } from "@/components/landing-v2/sacred-cta";
 import { SacredFooter } from "@/components/landing-v2/sacred-footer";
 import { stagingMetadata } from "@/config/site";
@@ -19,7 +18,10 @@ export default function LandingV2() {
       <SacredHero />
       <SacredValues />
       <SacredLoop />
-      <SacredTestimonial />
+      {/* No testimonial here on purpose: Entiremind is pre-launch and has no
+          customers. An invented quote ("Sarah M., Early Adopter") sat here until
+          December 2026. Real proof goes here when it exists, with the person's
+          consent, and not before. See PRODUCT.md, "Evidence on Hand". */}
       <SacredCTA />
       <SacredFooter />
     </div>
