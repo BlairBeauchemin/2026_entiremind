@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
       eventName: "Lead",
       eventId: metaEventId,
       eventSourceUrl: request.headers.get("referer") ?? undefined,
-      user: { email, phone: phone || null, ...metaContext },
+      user: { email, ...metaContext },
     });
 
     return NextResponse.json(

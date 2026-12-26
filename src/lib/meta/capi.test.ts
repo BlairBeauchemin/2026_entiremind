@@ -16,14 +16,12 @@ afterEach(() => {
 });
 
 describe("buildUserData", () => {
-  it("normalizes then hashes email, phone and external id", () => {
+  it("normalizes then hashes email and external id", () => {
     const data = buildUserData({
       email: "  Someone@Example.COM ",
-      phone: "+1 (555) 010-2345",
       externalId: "user-1",
     });
     expect(data.em).toEqual([sha256("someone@example.com")]);
-    expect(data.ph).toEqual([sha256("15550102345")]);
     expect(data.external_id).toEqual([sha256("user-1")]);
     // Known SHA-256, so the hash is the real thing and not a pass-through.
     expect(sha256("someone@example.com")).toBe(
@@ -48,7 +46,7 @@ describe("buildUserData", () => {
   });
 
   it("leaves out what it was not given", () => {
-    expect(buildUserData({ email: "", phone: "", externalId: null })).toEqual(
+    expect(buildUserData({ email: "", externalId: null })).toEqual(
       {},
     );
   });

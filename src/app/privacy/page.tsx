@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <h1 className="font-serif text-4xl md:text-5xl text-ink mb-4">
             Privacy Policy
           </h1>
-          <p className="text-muted mb-12">Last updated: February 24, 2026</p>
+          <p className="text-muted mb-12">Last updated: December 26, 2026</p>
 
           <div className="prose prose-teal max-w-none space-y-8 text-ink">
             <section>
@@ -48,7 +48,9 @@ export default function PrivacyPage() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>
                   <strong>Contact Information:</strong> Email address and mobile
-                  phone number
+                  phone number. Joining the waitlist asks only for your email
+                  address and, if you choose, your first name; we ask for a
+                  phone number when you enroll in the texts.
                 </li>
                 <li>
                   <strong>Profile Information:</strong> Name and timezone
@@ -70,6 +72,14 @@ export default function PrivacyPage() {
                   <strong>Payment Information:</strong> Subscription and billing
                   data (processed securely by Stripe)
                 </li>
+                <li>
+                  <strong>Website Usage Data:</strong> When you visit our
+                  website, we and our advertising partners collect information
+                  such as the pages you view, actions you take (for example,
+                  joining the waitlist), your IP address, browser type, and
+                  cookie identifiers. See &quot;Cookies, Advertising and
+                  Analytics&quot; below.
+                </li>
               </ul>
             </section>
 
@@ -86,6 +96,10 @@ export default function PrivacyPage() {
                 <li>Learn from your engagement to improve our messaging</li>
                 <li>Process your subscription payments</li>
                 <li>Communicate with you about your account</li>
+                <li>
+                  Measure and improve our advertising, including understanding
+                  which ads lead people to join
+                </li>
                 <li>Comply with legal obligations</li>
               </ul>
             </section>
@@ -140,8 +154,20 @@ export default function PrivacyPage() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>
                   <strong>Service Providers:</strong> With trusted partners who
-                  help us operate our service (SMS delivery, payment
-                  processing), bound by confidentiality agreements
+                  help us operate our service, bound by confidentiality and
+                  data-processing terms: Twilio (SMS delivery), Stripe (payment
+                  processing), Anthropic (AI processing of the messages you
+                  send, so our replies can reflect what you share), Supabase and
+                  Vercel (data storage and hosting), and ActiveCampaign (email)
+                </li>
+                <li>
+                  <strong>Advertising Partners:</strong> With Meta (Facebook and
+                  Instagram), to measure and improve our ads. This includes
+                  website usage data and, when you join the waitlist or start a
+                  trial or subscription, a one-way hashed (scrambled) version of
+                  your email address so Meta can match the action to its users.
+                  We never share your phone number or the content of your
+                  messages with advertising partners.
                 </li>
                 <li>
                   <strong>Legal Requirements:</strong> When required by law or
@@ -154,6 +180,27 @@ export default function PrivacyPage() {
               </ul>
               <p className="leading-relaxed mt-4">
                 We never sell your personal information to third parties.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="font-serif text-2xl text-ink mb-4">
+                Cookies, Advertising and Analytics
+              </h2>
+              <p className="leading-relaxed mb-4">
+                Our website uses Google Tag Manager to load the Meta Pixel, a
+                small piece of code that sets cookies and tells Meta when you
+                view a page or join the waitlist. Our servers also report these
+                actions to Meta directly (Meta&apos;s Conversions API) so ads
+                can be measured even when browsers block cookies. We use this
+                only to understand which ads work and to show our ads to people
+                likely to find Entiremind useful.
+              </p>
+              <p className="leading-relaxed">
+                You can limit this by blocking or deleting cookies in your
+                browser settings, and by managing your ad preferences in your
+                Facebook or Instagram settings. You can also contact us to ask
+                us to delete your information.
               </p>
             </section>
 

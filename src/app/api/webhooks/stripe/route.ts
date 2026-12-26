@@ -168,7 +168,6 @@ export async function POST(request: NextRequest) {
             eventId: session.id,
             user: {
               email: session.customer_details?.email ?? null,
-              phone: session.customer_details?.phone ?? null,
               externalId: userId,
               ...metaContextFromMetadata(session.metadata),
             },
