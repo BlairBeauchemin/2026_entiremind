@@ -151,7 +151,7 @@ conversions from `src/lib/meta/capi.ts` (no-op until `META_PIXEL_ID` and
 
 The browser sends `_fbp` / `_fbc`, IP and user agent with each request; for
 Purchase they ride on the Checkout Session's metadata to the webhook.
-Emails, phones and our user id are SHA-256 hashed before they leave.
+Email addresses and our user id are SHA-256 hashed before they leave. **Phone numbers are never sent to Meta**: the privacy policy's SMS section (the Twilio A2P wording) promises no mobile information is shared for marketing.
 
 ### TikTok Pixel
 Also **Custom HTML** (or the TikTok template from the Community Template

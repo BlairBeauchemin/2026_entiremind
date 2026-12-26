@@ -314,11 +314,10 @@ export async function completeFullOnboarding(
   if (trialStarted) {
     const metaContext = metaContextFrom(await headers(), await cookies());
     const email = user.email;
-    const phone = userData?.phone ?? null;
     queueMetaEvent({
       eventName: "StartTrial",
       eventId: `start_trial_${user.id}`,
-      user: { email, phone, externalId: user.id, ...metaContext },
+      user: { email, externalId: user.id, ...metaContext },
       customData: { currency: "USD", value: 0 },
     });
   }

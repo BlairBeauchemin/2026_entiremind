@@ -23,9 +23,14 @@ export interface MetaContext {
   userAgent?: string;
 }
 
+/**
+ * Who the event is about. There is deliberately no phone field: the privacy
+ * policy's SMS section (the wording approved for Twilio A2P 10DLC) promises
+ * that no mobile information is shared with third parties for marketing, so
+ * phone numbers never go to Meta, hashed or not.
+ */
 export interface MetaUser extends MetaContext {
   email?: string | null;
-  phone?: string | null;
   /** Our own id for the person (users.id); hashed before sending. */
   externalId?: string | null;
 }
@@ -44,11 +49,6 @@ export function sha256(value: string): string {
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
-}
-
-/** Digits only, as Meta asks (country code included when the user gave one). */
-export function normalizePhone(phone: string): string {
-  return phone.replace(/\D/g, "");
 }
 
 /** A client-supplied event id, if it is a UUID; otherwise a fresh one. */
@@ -84,8 +84,6 @@ export function buildUserData(
   const data: Record<string, string[] | string> = {};
   if (user.email && user.email.trim())
     data.em = [sha256(normalizeEmail(user.email))];
-  const phone = user.phone ? normalizePhone(user.phone) : "";
-  if (phone) data.ph = [sha256(phone)];
   if (user.externalId) data.external_id = [sha256(user.externalId)];
   // These four go unhashed: Meta matches them as they are.
   if (user.fbp) data.fbp = user.fbp;
