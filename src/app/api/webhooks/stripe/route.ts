@@ -11,7 +11,12 @@ import { buildUpgradeLink } from "@/lib/billing/token";
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { queueMetaEvent } from "@/lib/meta/capi";
-import { metaContextFromMetadata } from "@/lib/billing/checkout";
+import { queueTikTokEvent } from "@/lib/tiktok/events-api";
+import {
+  metaContextFromMetadata,
+  tiktokContextFromMetadata,
+} from "@/lib/billing/checkout";
+import { absoluteUrl } from "@/config/site";
 
 /**
  * Look up the phone + name behind a Stripe customer so lifecycle events can
@@ -156,10 +161,10 @@ export async function POST(request: NextRequest) {
           console.log(`Subscription activated for user ${userId}: ${plan}`);
         }
 
-        // Report the purchase to Meta with what Stripe actually charged.
+        // Report the purchase to Meta and TikTok with what Stripe charged.
         // event_id = the Checkout Session id, which the browser's purchase
-        // event also uses (success_url carries it), so Meta counts it once;
-        // a Stripe retry of this webhook is dropped by Meta the same way.
+        // event also uses (success_url carries it), so each counts it once;
+        // a Stripe retry of this webhook is dropped by them the same way.
         if (session.amount_total != null && session.currency) {
           const amount = session.amount_total;
           const currency = session.currency;
@@ -175,6 +180,33 @@ export async function POST(request: NextRequest) {
               currency: currency.toUpperCase(),
               value: amount / 100,
               ...(plan ? { content_name: plan } : {}),
+            },
+          });
+          queueTikTokEvent({
+            eventName: "Purchase",
+            eventId: session.id,
+            pageUrl: absoluteUrl("/dashboard/settings"),
+            user: {
+              email: session.customer_details?.email ?? null,
+              externalId: userId,
+              ...tiktokContextFromMetadata(session.metadata),
+            },
+            properties: {
+              currency: currency.toUpperCase(),
+              value: amount / 100,
+              ...(plan
+                ? {
+                    content_type: "product",
+                    contents: [
+                      {
+                        content_id: `entiremind_${plan}`,
+                        content_name: plan,
+                        quantity: 1,
+                        price: amount / 100,
+                      },
+                    ],
+                  }
+                : {}),
             },
           });
         }

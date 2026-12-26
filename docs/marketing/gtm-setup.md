@@ -22,7 +22,9 @@ change pixels.
 | Meta Pixel ID | `XXXXXXXXXXXXXXX` (15–16 digits) | business.facebook.com → Events Manager → Data Sources | GTM: Custom HTML tags **and** `META_PIXEL_ID` (Vercel, for the Conversions API) |
 | Meta Conversions API token | long secret | Events Manager → dataset → Settings → Conversions API → Generate access token | `META_CAPI_ACCESS_TOKEN` (Vercel only — never in code or chat) |
 | Meta test event code | `TEST12345` | Events Manager → Test Events → Server | `META_CAPI_TEST_EVENT_CODE` (Vercel **Preview** only) |
-| TikTok Pixel ID | `XXXXXXXXXXXXXXXXXX` | ads.tiktok.com → Assets → Events → Web Events | GTM: Custom HTML tags |
+| TikTok Pixel ID | `XXXXXXXXXXXXXXXXXX` | TikTok Ads Manager → Tools → Events → Web | GTM: inside the base code **and** `TIKTOK_PIXEL_ID` (Vercel, for the Events API) |
+| TikTok Events API token | long secret | the pixel → Settings → Events API → Generate access token | `TIKTOK_EVENTS_API_TOKEN` (Vercel only — never in code or chat) |
+| TikTok test event code | `TEST12345` | the pixel → Test Events | `TIKTOK_EVENTS_TEST_CODE` (Vercel **Preview** only) |
 
 ### Env var setup
 
@@ -60,11 +62,11 @@ Purchase values are the placeholder prices in `src/lib/analytics.ts`
 **Data Layer Variables** (Variables → New → Data Layer Variable), named
 exactly after the key: `event_id`, `value`, `currency`, `transaction_id`,
 `items`, `cta_location`, `form_location`, `lead_source`, `modal_version`,
-`method`.
+`method`. Plus `item_id`, whose key is `items.0.item_id`.
 
 **Constants** (Variables → New → Constant) so you paste each platform ID
-once: `GA4 Measurement ID`, `Ads Conversion ID`, `Meta Pixel ID`,
-`TikTok Pixel ID`.
+once: `GA4 Measurement ID`, `Ads Conversion ID`, `Meta Pixel ID`. (TikTok's
+base code already contains its pixel ID.)
 
 ---
 
@@ -74,11 +76,9 @@ once: `GA4 Measurement ID`, `Ads Conversion ID`, `Meta Pixel ID`,
 match exactly: `lead_form_open`, `generate_lead`, `sign_up`,
 `onboarding_complete`, `begin_checkout`, `purchase`.
 
-**History Change trigger** (built-in type): fires page_views on soft
-navigations — this is a Next.js single-page app, so without it you only get
-the first page_view. (If you instead enable GA4 Enhanced Measurement's
-"Page changes based on browser history events", skip this — pick one, not
-both.)
+**History Change trigger** (built-in type), filtered to History Source matches
+RegEx `^(pushState|popstate)$`: page views on soft navigations, for the **Meta**
+base tag only. GA4 and TikTok count soft navigations by themselves.
 
 **Optional — Page View trigger on `/thank-you`** (Page Path equals
 `/thank-you`): a URL-based alternative for the lead conversion. ⚠️ Per
@@ -91,25 +91,44 @@ Recommended: event-based.
 ## 5. Tags per platform
 
 ### Google Analytics 4
-1. **Google Tag** (tag type: Google Tag), Tag ID = GA4 Measurement ID
-   constant. Trigger: All Pages + History Change.
-2. **GA4 Event tags** (tag type: Google Analytics: GA4 Event) — one per
-   custom event, event name matching the dataLayer event, forwarding the
-   relevant parameters (`value`, `currency`, `transaction_id`, `items`,
-   `cta_location`, …). GA4 automatically dedupes purchases on
-   `transaction_id`.
+1. **Google Tag** (tag type: Google Tag), Tag ID = `{{GA4 Measurement ID}}`.
+   Trigger: **Initialization – All Pages** only. GA4's Enhanced Measurement
+   ("Page changes based on browser history events", on by default) counts the
+   soft navigations, so do **not** add the History Change trigger here: the two
+   together double-count.
+2. **GA4 – Funnel events** (tag type: Google Analytics: GA4 Event), one tag for
+   all of them. Measurement ID = `{{GA4 Measurement ID}}`, Event Name =
+   `{{Event}}` (built-in variable). Trigger `CE – GA4 funnel`: Custom Event,
+   "Use regex matching" on:
+   ```
+   ^(lead_form_open|lead_form_start|generate_lead|sign_up|onboarding_complete|begin_checkout|purchase|quiz_start|quiz_partial_reveal|quiz_gate_submit|quiz_complete)$
+   ```
+   Event parameters, each mapped to the variable of the same name: `value`,
+   `currency`, `transaction_id`, `items`, `lead_source`, `modal_version`,
+   `form_location`, `cta_location`, `method`. (Leave "Send Ecommerce data" off:
+   it reads an `ecommerce` object we don't push.)
+3. In GA4 itself: in the web stream's Enhanced Measurement turn **Form
+   interactions** off (it guesses at forms; `generate_lead` is the real one),
+   and leave **user-provided data collection** off. After the first
+   `generate_lead` arrives, mark it as a key event (`purchase` already is one).
 
 ### Google Ads
-1. **Conversion Linker** tag — trigger: All Pages (required for accurate
-   conversion attribution).
-2. **Conversion tags** (Google Ads Conversion Tracking), one per conversion
-   action you created in Ads:
-   - "Waitlist Lead" → trigger `generate_lead`
-   - "Purchase" → trigger `purchase`, with Conversion Value = `{{value}}`,
-     Currency = `{{currency}}`, Transaction ID = `{{transaction_id}}`
-   - Optional secondary: "Onboarding Complete" → trigger
-     `onboarding_complete`
-3. **Remarketing tag** — trigger: All Pages (enables audience building).
+1. **Conversion Linker** tag, trigger: All Pages (stores the ad click id).
+2. **Conversion tags** (Google Ads Conversion Tracking), Conversion ID =
+   `{{Ads Conversion ID}}`, one per conversion action:
+
+   | Conversion action | Category | Count | Trigger | Value | Transaction ID |
+   |---|---|---|---|---|---|
+   | Waitlist Lead | Submit lead form | One | `CE – generate_lead` | none | `{{event_id}}` |
+   | Purchase | Purchase | Every | `CE – purchase` | `{{value}}`, `{{currency}}` | `{{transaction_id}}` |
+
+   Create the actions with the **manual / Google Tag Manager** option, not from
+   a URL or a page-load rule. Leave **enhanced conversions** off: it reads
+   contact details off the page, and the privacy policy says Google gets
+   website usage data only.
+3. If GA4 is linked to Google Ads, don't also import GA4's `generate_lead` or
+   `purchase` as primary conversions: each lead would count twice.
+4. Later, for audiences: a **Remarketing** tag on All Pages.
 
 ### Meta (Facebook/Instagram) Pixel
 Built by hand on our own events. **Skip** Meta's automatic setup, "Meta Ads
@@ -127,11 +146,14 @@ GTM has no native Meta template, so use **Custom HTML** tags:
    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+   fbq.disablePushState = true;
    if (!window.__emFbqInit) { fbq('init', '{{Meta Pixel ID}}'); window.__emFbqInit = true; }
    fbq('track', 'PageView');
    </script>
    ```
-   Triggers: All Pages + History Change.
+   Triggers: All Pages + History Change. `disablePushState` matters: without
+   it Meta's pixel also reports soft navigations by itself, and each one
+   counts twice.
 2. **Event tags** (each on its Custom Event trigger; Advanced Settings → Tag
    Sequencing → fire "Meta – Base + PageView" before):
    - `generate_lead` → `fbq('track', 'Lead', {}, {eventID: '{{event_id}}'});`
@@ -154,15 +176,45 @@ Purchase they ride on the Checkout Session's metadata to the webhook.
 Email addresses and our user id are SHA-256 hashed before they leave. **Phone numbers are never sent to Meta**: the privacy policy's SMS section (the Twilio A2P wording) promises no mobile information is shared for marketing.
 
 ### TikTok Pixel
-Also **Custom HTML** (or the TikTok template from the Community Template
-Gallery):
-1. **Base pixel** — `ttq.load('{{TikTok Pixel ID}}')` snippet from TikTok
-   Events Manager. Trigger: All Pages + History Change.
-2. **Event tags**:
-   - `generate_lead` → `ttq.track('SubmitForm');`
-   - `sign_up` → `ttq.track('CompleteRegistration');`
-   - `begin_checkout` → `ttq.track('InitiateCheckout', {value: {{value}}, currency: '{{currency}}'});`
-   - `purchase` → `ttq.track('CompletePayment', {value: {{value}}, currency: '{{currency}}'});`
+**Custom HTML** tags, built by hand like Meta's. In TikTok Events Manager
+choose the manual setup, not the GTM partner integration or the event builder.
+Under the pixel's settings turn **Automatic Advanced Matching** off (it reads
+email and phone fields off the page) and automatic events off.
+
+1. **TikTok – Base**: paste the base code exactly as Events Manager gives it
+   (it already contains the pixel ID, `ttq.load` and `ttq.page()`), then add
+   this below it, so the ad's click id survives until a later trial or purchase:
+   ```html
+   <script>
+   (function () {
+     var m = location.search.match(/[?&]ttclid=([^&]+)/);
+     if (m) document.cookie = 'ttclid=' + m[1] + '; path=/; max-age=2592000; SameSite=Lax; Secure';
+   })();
+   </script>
+   ```
+   Trigger: **All Pages only**. TikTok's pixel reports soft navigations by
+   itself, so the History Change trigger would double-count.
+2. **Event tags** (each: Tag Sequencing → fire "TikTok – Base" before, and tag
+   firing option "Once per event"; set "TikTok – Base" itself to **Once per
+   page**, so sequencing never loads it twice):
+   - `CE – generate_lead` →
+     `<script>ttq.track('Lead', {}, {event_id: '{{event_id}}'});</script>`
+   - `CE – purchase` →
+     `<script>ttq.track('Purchase', {content_type: 'product', contents: [{content_id: '{{item_id}}', quantity: 1}], value: {{value}}, currency: '{{currency}}'}, {event_id: '{{transaction_id}}'});</script>`
+     (`item_id` is a Data Layer Variable for the key `items.0.item_id`)
+   - At launch, also: `sign_up` → `CompleteRegistration`, `begin_checkout` →
+     `InitiateCheckout`.
+
+   `Lead` and `Purchase` are TikTok's current names for what used to be
+   `SubmitForm` and `CompletePayment`. The browser and the server must use the
+   same name, or TikTok can't deduplicate.
+
+**Deduplication with the Events API.** `src/lib/tiktok/events-api.ts` sends
+`Lead`, `StartTrial` and `Purchase` from the same places, with the same
+`event_id`s, as the Meta table above (no-op until `TIKTOK_PIXEL_ID` and
+`TIKTOK_EVENTS_API_TOKEN` are set). It adds the `_ttp` and `ttclid` cookies, IP
+and user agent; for Purchase they ride on the Checkout Session's metadata.
+Email and our user id are SHA-256 hashed; phone numbers are never sent.
 
 ---
 
@@ -182,7 +234,8 @@ Gallery):
      **once**, the URL param disappears, and a refresh does **not** re-fire it
 2. **GA4 DebugView** (Admin → DebugView) shows the mapped events live.
 3. **Meta Pixel Helper** browser extension + Events Manager → Test Events.
-4. **TikTok Pixel Helper** browser extension.
+4. **TikTok Pixel Helper** browser extension + Events Manager → Test Events:
+   one `Pageview` per page, and a `Lead` from browser and server that dedupes.
 5. Publish the GTM container (Submit → Publish) — Preview mode changes are
    not live until published.
 
@@ -196,6 +249,6 @@ Gallery):
   placeholder $29 / $199.
 - ~~**True transaction ID**~~: done — `success_url` carries
   `session_id={CHECKOUT_SESSION_ID}` and `PurchaseTracker` uses it.
-- **Server-side events**: ~~Meta Conversions API~~ done (see the Meta
-  section); TikTok Events API still to do, on the same pattern.
+- ~~**Server-side events**~~: Meta Conversions API and TikTok Events API are
+  both done (see their sections).
 - **Server-side GTM** if volume ever justifies it.

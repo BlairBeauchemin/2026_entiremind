@@ -1085,6 +1085,11 @@ ADMIN_EMAIL
 META_PIXEL_ID
 META_CAPI_ACCESS_TOKEN
 META_CAPI_TEST_EVENT_CODE   # Preview only: routes events to Events Manager → Test Events
+
+# TikTok Events API (src/lib/tiktok/events-api.ts; no-op until both are set)
+TIKTOK_PIXEL_ID
+TIKTOK_EVENTS_API_TOKEN
+TIKTOK_EVENTS_TEST_CODE     # Preview only: routes events to TikTok Events Manager → Test Events
 ```
 
 **Deploy Commands:**

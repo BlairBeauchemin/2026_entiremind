@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
+import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
+import { absoluteUrl } from "@/config/site";
 
 export async function POST(request: NextRequest) {
   try {
@@ -146,9 +148,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // The server copy of the browser Pixel's Lead, with the same event id
-    // (the form sends it), so Meta counts this signup once. Sent after the
-    // response, so Meta never delays the visitor.
+    // The server copies of the browser pixels' Lead, with the same event id
+    // (the form sends it), so Meta and TikTok each count this signup once.
+    // Sent after the response, so they never delay the visitor.
     const metaContext = metaContextFrom(request.headers, request.cookies);
     const eventId = eventIdOrNew(body.eventId);
     queueMetaEvent({
@@ -157,6 +159,12 @@ export async function POST(request: NextRequest) {
       eventSourceUrl: request.headers.get("referer") ?? undefined,
       // Never the phone number (see MetaUser).
       user: { email, ...metaContext },
+    });
+    queueTikTokEvent({
+      eventName: "Lead",
+      eventId,
+      pageUrl: request.headers.get("referer") ?? absoluteUrl("/"),
+      user: { email, ...tiktokContextFrom(request.headers, request.cookies) },
     });
 
     return NextResponse.json(

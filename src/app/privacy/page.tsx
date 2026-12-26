@@ -162,12 +162,14 @@ export default function PrivacyPage() {
                 </li>
                 <li>
                   <strong>Advertising Partners:</strong> With Meta (Facebook and
-                  Instagram), to measure and improve our ads. This includes
-                  website usage data and, when you join the waitlist or start a
-                  trial or subscription, a one-way hashed (scrambled) version of
-                  your email address so Meta can match the action to its users.
-                  We never share your phone number or the content of your
-                  messages with advertising partners.
+                  Instagram), TikTok, and Google, to measure and improve our ads
+                  and understand how our website is used. This includes website
+                  usage data. With Meta and TikTok it also includes, when you
+                  join the waitlist or start a trial or subscription, a one-way
+                  hashed (scrambled) version of your email address and account
+                  ID so they can match the action to their users. We never share
+                  your phone number or the content of your messages with
+                  advertising partners.
                 </li>
                 <li>
                   <strong>Legal Requirements:</strong> When required by law or
@@ -188,19 +190,22 @@ export default function PrivacyPage() {
                 Cookies, Advertising and Analytics
               </h2>
               <p className="leading-relaxed mb-4">
-                Our website uses Google Tag Manager to load the Meta Pixel, a
-                small piece of code that sets cookies and tells Meta when you
-                view a page or join the waitlist. Our servers also report these
-                actions to Meta directly (Meta&apos;s Conversions API) so ads
-                can be measured even when browsers block cookies. We use this
-                only to understand which ads work and to show our ads to people
+                Our website uses Google Tag Manager to load the Meta Pixel, the
+                TikTok Pixel, Google Analytics, and Google Ads tags. These are
+                small pieces of code that set cookies and tell those companies
+                when you view a page or take an action such as joining the
+                waitlist. Our servers also report sign-ups, trials, and
+                purchases to Meta and TikTok directly (Meta&apos;s Conversions
+                API and TikTok&apos;s Events API) so ads can be measured even
+                when browsers block cookies. We use this only to understand how
+                our website and ads are working and to show our ads to people
                 likely to find Entiremind useful.
               </p>
               <p className="leading-relaxed">
                 You can limit this by blocking or deleting cookies in your
                 browser settings, and by managing your ad preferences in your
-                Facebook or Instagram settings. You can also contact us to ask
-                us to delete your information.
+                Facebook, Instagram, TikTok, and Google account settings. You
+                can also contact us to ask us to delete your information.
               </p>
             </section>
 
