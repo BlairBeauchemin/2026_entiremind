@@ -167,9 +167,9 @@ export default function PrivacyPage() {
                   usage data. With Meta and TikTok it also includes, when you
                   join the waitlist or start a trial or subscription, a one-way
                   hashed (scrambled) version of your email address and account
-                  ID so they can match the action to their users. We never share
-                  your phone number or the content of your messages with
-                  advertising partners.
+                  ID, and with Meta your name if you gave it, so they can match
+                  the action to their users. We never share your phone number or
+                  the content of your messages with advertising partners.
                 </li>
                 <li>
                   <strong>Legal Requirements:</strong> When required by law or

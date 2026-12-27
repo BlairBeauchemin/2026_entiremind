@@ -162,7 +162,7 @@ GTM has no native Meta template, so use **Custom HTML** tags:
      → `InitiateCheckout` with value and currency.
 
 **Automatic Advanced Matching** stays **on** (founder's call, December 2026),
-with only Email enabled under "Show customer information parameters". Phone must
+with Email and First and last name enabled (the privacy policy names both). Phone must
 stay off: several forms have a phone field, and the privacy policy promises
 phone numbers are never shared.
 
