@@ -22,6 +22,9 @@ Now: design tweaks to the landing page (`claude/landing-design-tweaks`).
    only) and `Purchase` (Stripe webhook, real `amount_total`). No-op until
    `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` are set in Vercel. GTM tags in progress;
    publish the container only after the branch is on `main`.
+   **Status, December 26, 2026:** Meta is live. TikTok's server side is built the same way
+   (`src/lib/tiktok/events-api.ts`; no-op until `TIKTOK_PIXEL_ID` and
+   `TIKTOK_EVENTS_API_TOKEN` are set). Left: the GA4, Google Ads and TikTok tags in GTM.
 2. **Wire up email** — email-only leads (`leads.phone IS NULL`) are promised "We'll email
    your invitation"; decide what a new signup receives (ActiveCampaign sync exists).
 3. **Make ads** — `/lp/form`, `/lp/modal`, `/lp/phone-first` are ready as destinations.

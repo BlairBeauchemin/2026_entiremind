@@ -50,9 +50,9 @@ export function trackEvent(event: string, params: DataLayerObject = {}) {
 
 /**
  * A fresh id for one conversion. The browser sends it with the dataLayer
- * event (the Meta Pixel tag in GTM uses it as eventID) and to our API, which
- * reports the same conversion to Meta's Conversions API with the same id, so
- * Meta counts it once.
+ * event (the Meta and TikTok pixel tags in GTM pass it on) and to our API,
+ * which reports the same conversion to both platforms' server APIs with the
+ * same id, so each counts it once.
  */
 export function newEventId(): string {
   return crypto.randomUUID();

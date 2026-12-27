@@ -1,6 +1,7 @@
 import { stripe, getPriceId, type PlanType } from "../stripe";
 import { createServiceRoleClient } from "../supabase";
 import type { MetaContext } from "../meta/capi";
+import type { TikTokContext } from "../tiktok/events-api";
 
 /**
  * Shared Stripe Checkout session creation — used by the authenticated
@@ -23,6 +24,8 @@ export async function createCheckoutSessionForUser(params: {
    * reports to Meta's Conversions API.
    */
   metaContext?: MetaContext;
+  /** The same for TikTok's Events API. */
+  tiktokContext?: TikTokContext;
 }): Promise<{ url: string | null }> {
   const {
     userId,
@@ -33,6 +36,7 @@ export async function createCheckoutSessionForUser(params: {
     successUrl,
     cancelUrl,
     metaContext,
+    tiktokContext,
   } = params;
 
   const priceId = getPriceId(plan);
@@ -89,6 +93,7 @@ export async function createCheckoutSessionForUser(params: {
       plan,
       ...(source ? { source } : {}),
       ...metaMetadata(metaContext),
+      ...tiktokMetadata(tiktokContext),
     },
   });
 
@@ -113,6 +118,30 @@ export function metaContextFromMetadata(
   return {
     fbp: metadata?.meta_fbp || undefined,
     fbc: metadata?.meta_fbc || undefined,
+    ip: metadata?.meta_ip || undefined,
+    userAgent: metadata?.meta_ua || undefined,
+  };
+}
+
+/**
+ * TikTok's ids only: the IP and user agent are already stored under meta_*.
+ * An id too long for Stripe is left out, since half an id matches nothing.
+ */
+function tiktokMetadata(context?: TikTokContext): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (context?.ttp && context.ttp.length <= 500) out.tt_ttp = context.ttp;
+  if (context?.ttclid && context.ttclid.length <= 500)
+    out.tt_ttclid = context.ttclid;
+  return out;
+}
+
+/** The buyer's TikTok context back out of the session metadata. */
+export function tiktokContextFromMetadata(
+  metadata: Record<string, string> | null | undefined,
+): TikTokContext {
+  return {
+    ttp: metadata?.tt_ttp || undefined,
+    ttclid: metadata?.tt_ttclid || undefined,
     ip: metadata?.meta_ip || undefined,
     userAgent: metadata?.meta_ua || undefined,
   };

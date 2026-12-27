@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies, headers } from "next/headers";
 import { metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
+import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
+import { absoluteUrl } from "@/config/site";
 import { sendSms, sendWelcomeSms } from "@/lib/sms";
 import { generateMessageForUser } from "@/lib/ai";
 import {
@@ -309,16 +311,29 @@ export async function completeFullOnboarding(
     .eq("id", user.id)
     .single();
 
-  // Tell Meta a trial started (server only: no browser Pixel tag for it).
+  // Tell Meta and TikTok a trial started (server only: no browser tag).
   // The id is fixed per person, so a retried request still counts once.
   if (trialStarted) {
-    const metaContext = metaContextFrom(await headers(), await cookies());
+    const requestHeaders = await headers();
+    const requestCookies = await cookies();
+    const metaContext = metaContextFrom(requestHeaders, requestCookies);
     const email = user.email;
     queueMetaEvent({
       eventName: "StartTrial",
       eventId: `start_trial_${user.id}`,
       user: { email, externalId: user.id, ...metaContext },
       customData: { currency: "USD", value: 0 },
+    });
+    queueTikTokEvent({
+      eventName: "StartTrial",
+      eventId: `start_trial_${user.id}`,
+      pageUrl: absoluteUrl("/onboarding"),
+      user: {
+        email,
+        externalId: user.id,
+        ...tiktokContextFrom(requestHeaders, requestCookies),
+      },
+      properties: { currency: "USD", value: 0 },
     });
   }
 

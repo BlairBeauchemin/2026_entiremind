@@ -4,6 +4,7 @@ import { type PlanType } from "@/lib/stripe";
 import { resolveAppOrigin } from "@/lib/app-url";
 import { createCheckoutSessionForUser } from "@/lib/billing/checkout";
 import { metaContextFrom } from "@/lib/meta/capi";
+import { tiktokContextFrom } from "@/lib/tiktok/events-api";
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
       plan,
       origin: resolveAppOrigin(request),
       metaContext: metaContextFrom(request.headers, request.cookies),
+      tiktokContext: tiktokContextFrom(request.headers, request.cookies),
     });
 
     return NextResponse.json({ url }, { status: 200 });

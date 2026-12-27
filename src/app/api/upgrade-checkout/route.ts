@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyUpgradeToken } from "@/lib/billing/token";
 import { createCheckoutSessionForUser } from "@/lib/billing/checkout";
 import { metaContextFrom } from "@/lib/meta/capi";
+import { tiktokContextFrom } from "@/lib/tiktok/events-api";
 import { computeEntitlement } from "@/lib/billing/entitlement";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { resolveAppOrigin } from "@/lib/app-url";
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
       successUrl: `${origin}/welcome-back`,
       cancelUrl: `${origin}/u/${token}`,
       metaContext: metaContextFrom(request.headers, request.cookies),
+      tiktokContext: tiktokContextFrom(request.headers, request.cookies),
     });
 
     return NextResponse.json({ url }, { status: 200 });

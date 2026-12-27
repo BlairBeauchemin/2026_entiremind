@@ -3,6 +3,8 @@ import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
+import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
+import { absoluteUrl } from "@/config/site";
 import { scoreProfile } from "@/lib/persona/score";
 import {
   INTENTION_CATEGORIES,
@@ -185,12 +187,18 @@ export async function POST(request: NextRequest) {
     // The browser reports this as a Lead whether the email is new or a
     // retake, so the server copy does too, with the same event id.
     const metaContext = metaContextFrom(request.headers, request.cookies);
-    const metaEventId = eventIdOrNew(eventId);
+    const conversionId = eventIdOrNew(eventId);
     queueMetaEvent({
       eventName: "Lead",
-      eventId: metaEventId,
+      eventId: conversionId,
       eventSourceUrl: request.headers.get("referer") ?? undefined,
       user: { email, ...metaContext },
+    });
+    queueTikTokEvent({
+      eventName: "Lead",
+      eventId: conversionId,
+      pageUrl: request.headers.get("referer") ?? absoluteUrl("/quiz"),
+      user: { email, ...tiktokContextFrom(request.headers, request.cookies) },
     });
 
     return NextResponse.json(
