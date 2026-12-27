@@ -146,16 +146,16 @@ GTM has no native Meta template, so use **Custom HTML** tags:
    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
    document,'script','https://connect.facebook.net/en_US/fbevents.js');
-   fbq.disablePushState = true;
    if (!window.__emFbqInit) { fbq('init', '{{Meta Pixel ID}}'); window.__emFbqInit = true; }
    fbq('track', 'PageView');
    </script>
    ```
-   Triggers: All Pages + History Change. `disablePushState` matters: without
-   it Meta's pixel also reports soft navigations by itself, and each one
-   counts twice.
-2. **Event tags** (each on its Custom Event trigger; Advanced Settings → Tag
-   Sequencing → fire "Meta – Base + PageView" before):
+   Triggers: All Pages + History Change. Tested on the live site (December 27,
+   2026): each soft navigation sends exactly one PageView. Do **not** add
+   `fbq.disablePushState = true`: in the same test it stopped soft-navigation
+   PageViews altogether.
+2. **Event tags** (each on its Custom Event trigger; no Tag Sequencing, which
+   would fire the base tag again and add a PageView):
    - `generate_lead` → `fbq('track', 'Lead', {}, {eventID: '{{event_id}}'});`
    - `purchase` → `fbq('track', 'Purchase', {value: {{value}}, currency: '{{currency}}'}, {eventID: '{{transaction_id}}'});`
    - At launch, also: `sign_up` → `CompleteRegistration`, `begin_checkout`
@@ -194,9 +194,8 @@ email and phone fields off the page) and automatic events off.
    ```
    Trigger: **All Pages only**. TikTok's pixel reports soft navigations by
    itself, so the History Change trigger would double-count.
-2. **Event tags** (each: Tag Sequencing → fire "TikTok – Base" before, and tag
-   firing option "Once per event"; set "TikTok – Base" itself to **Once per
-   page**, so sequencing never loads it twice):
+   Set it to fire **once per page**.
+2. **Event tags** (no Tag Sequencing, as with Meta):
    - `CE – generate_lead` →
      `<script>ttq.track('Lead', {}, {event_id: '{{event_id}}'});</script>`
    - `CE – purchase` →
