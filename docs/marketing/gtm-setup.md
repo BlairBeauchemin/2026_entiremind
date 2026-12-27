@@ -161,6 +161,11 @@ GTM has no native Meta template, so use **Custom HTML** tags:
    - At launch, also: `sign_up` → `CompleteRegistration`, `begin_checkout`
      → `InitiateCheckout` with value and currency.
 
+**Automatic Advanced Matching** stays **on** (founder's call, December 2026),
+with only Email enabled under "Show customer information parameters". Phone must
+stay off: several forms have a phone field, and the privacy policy promises
+phone numbers are never shared.
+
 **Deduplication with the Conversions API.** The server reports the same
 conversions from `src/lib/meta/capi.ts` (no-op until `META_PIXEL_ID` and
 `META_CAPI_ACCESS_TOKEN` are set):
@@ -178,8 +183,9 @@ Email addresses and our user id are SHA-256 hashed before they leave. **Phone nu
 ### TikTok Pixel
 **Custom HTML** tags, built by hand like Meta's. In TikTok Events Manager
 choose the manual setup, not the GTM partner integration or the event builder.
-Under the pixel's settings turn **Automatic Advanced Matching** off (it reads
-email and phone fields off the page) and automatic events off.
+Under the pixel's settings turn automatic events off. Turn **Automatic Advanced
+Matching** on only if phone number can be left out; our server sends the hashed
+email either way.
 
 1. **TikTok – Base**: paste the base code exactly as Events Manager gives it
    (it already contains the pixel ID, `ttq.load` and `ttq.page()`), then add
