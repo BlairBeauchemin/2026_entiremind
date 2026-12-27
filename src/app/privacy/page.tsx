@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <h1 className="font-serif text-4xl md:text-5xl text-ink mb-4">
             Privacy Policy
           </h1>
-          <p className="text-muted mb-12">Last updated: December 26, 2026</p>
+          <p className="text-muted mb-12">Last updated: December 27, 2026</p>
 
           <div className="prose prose-teal max-w-none space-y-8 text-ink">
             <section>
@@ -201,8 +201,36 @@ export default function PrivacyPage() {
                 our website and ads are working and to show our ads to people
                 likely to find Entiremind useful.
               </p>
+              <p className="leading-relaxed mb-4">
+                This includes showing our ads to people who have visited our
+                website before (often called retargeting). Meta, TikTok, and
+                Google use cookies and similar identifiers to recognize that you
+                visited, and may then show you Entiremind ads on their own apps
+                and websites and on other sites across the internet.
+              </p>
+              <p className="leading-relaxed mb-4">
+                You can opt out of personalized ads from Google in{" "}
+                <a
+                  href="https://www.google.com/settings/ads"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-cobalt"
+                >
+                  Google&apos;s Ads Settings
+                </a>
+                , and from many other advertising companies on the{" "}
+                <a
+                  href="https://thenai.org/how-to-opt-out/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-cobalt"
+                >
+                  Network Advertising Initiative opt-out page
+                </a>
+                .
+              </p>
               <p className="leading-relaxed">
-                You can limit this by blocking or deleting cookies in your
+                You can also limit this by blocking or deleting cookies in your
                 browser settings, and by managing your ad preferences in your
                 Facebook, Instagram, TikTok, and Google account settings. You
                 can also contact us to ask us to delete your information.
