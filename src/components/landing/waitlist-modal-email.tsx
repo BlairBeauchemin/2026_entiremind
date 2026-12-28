@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import type { CtaLocation } from "@/lib/analytics";
 import { EmailWaitlistForm } from "./email-waitlist-form";
+import { WAITLIST_NOTE } from "./waitlist-note";
 
 /**
  * The email-only pop-up: the same first name + email form the page uses
@@ -114,7 +115,7 @@ export function WaitlistModalEmail({
               <EmailWaitlistForm
                 kind="modal"
                 location={location}
-                note="Free to join. Unsubscribe anytime."
+                note={WAITLIST_NOTE}
               />
             </div>
           </motion.div>

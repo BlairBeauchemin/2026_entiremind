@@ -1,5 +1,6 @@
 "use client";
 
+import { WAITLIST_NOTE } from "@/components/landing/waitlist-note";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -75,6 +76,7 @@ export function QuizGate({
           smsConsentLanguage: smsConsent ? SMS_CONSENT_LANGUAGE : undefined,
           answers,
           source: src ?? undefined,
+          weeklyNote: true,
           website,
         }),
       });
@@ -117,8 +119,7 @@ export function QuizGate({
           Your {archetypeName.replace(/^The\s+/, "")} reading is ready
         </h2>
         <p className="text-sm text-muted">
-          Tell us where it belongs and it&apos;s yours — on screen now, and in
-          your inbox to keep.
+          Add your email to see it now and join the Entiremind waitlist.
         </p>
       </div>
 
@@ -208,10 +209,7 @@ export function QuizGate({
             "Show me my full reading"
           )}
         </Button>
-        <p className="text-center text-[11px] text-muted">
-          No spam, ever. One email with your reading, and you can unsubscribe
-          from anything else with one tap.
-        </p>
+        <p className="text-center text-[11px] text-muted">{WAITLIST_NOTE}</p>
       </form>
     </motion.div>
   );

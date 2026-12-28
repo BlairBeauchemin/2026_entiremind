@@ -11,6 +11,8 @@ export interface CampaignContact {
   name?: string;
   /** Labels to segment on, e.g. contact_type: "user" | "lead" */
   properties: Record<string, string>;
+  /** Joined through a form that told them about the weekly note */
+  weeklyNote?: boolean;
 }
 
 export interface DraftCampaignInput {

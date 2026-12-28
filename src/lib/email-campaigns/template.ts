@@ -5,10 +5,9 @@
  *
  * Resend swaps {{{RESEND_UNSUBSCRIBE_URL}}} for each person's own link at send
  * time. It does not add a postal address, which US law requires in marketing
- * email, so the footer carries ours.
+ * email, so the footer carries EMAIL_POSTAL_ADDRESS. Never the founder's home
+ * address: nothing is drafted until another one is set.
  */
-
-import { siteConfig } from "@/config/site";
 
 const UNSUBSCRIBE_URL = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 
@@ -23,14 +22,14 @@ export interface WeeklyEditionContent {
 // Brand tokens, mirrored from DESIGN.md. Email clients need literal hex in
 // inline styles, so these cannot read the CSS custom properties — keep them in
 // sync by hand when the palette moves.
-export const INK = "#14120F";
-export const MUTED = "#5B5346";
-export const LINEN = "#F2EFE9";
-export const COBALT = "#2A3A9C";
-export const RULE = "#D8CFBE";
-export const SURFACE = "#F8F5EE";
+const INK = "#14120F";
+const MUTED = "#5B5346";
+const LINEN = "#F2EFE9";
+const COBALT = "#2A3A9C";
+const RULE = "#D8CFBE";
+const SURFACE = "#F8F5EE";
 
-export function escapeHtml(text: string): string {
+function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -38,7 +37,10 @@ export function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
+export function renderWeeklyEditionHtml(
+  content: WeeklyEditionContent,
+  postalAddress: string,
+): string {
   const quotesHtml = content.quotes
     .map(
       (q) => `
@@ -119,7 +121,7 @@ export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
           <tr>
             <td align="center" style="padding: 24px 0 0 0; border-top: 1px solid ${RULE};">
               <p style="margin: 16px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.6; color: ${MUTED};">You're receiving this because you asked for our weekly email.</p>
-              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: ${MUTED};">${escapeHtml(siteConfig.postalAddress)}</p>
+              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: ${MUTED};">${escapeHtml(postalAddress)}</p>
               <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px;"><a href="${UNSUBSCRIBE_URL}" style="color: ${COBALT};">Unsubscribe</a></p>
             </td>
           </tr>
@@ -134,6 +136,7 @@ export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
 
 export function renderWeeklyEditionPlainText(
   content: WeeklyEditionContent,
+  postalAddress: string,
 ): string {
   const quotes = content.quotes
     .map((q) => `"${q.text}"\n— ${q.author}`)
@@ -156,7 +159,7 @@ export function renderWeeklyEditionPlainText(
     "",
     "---",
     "You're receiving this because you asked for our weekly email.",
-    siteConfig.postalAddress,
+    postalAddress,
     `Unsubscribe: ${UNSUBSCRIBE_URL}`,
   ].join("\n");
 }

@@ -248,12 +248,17 @@ export async function pushEditionToProvider(
       detail: `${adapter.provider} env vars not configured`,
     };
   }
+  // Required by US law in marketing email.
+  const postalAddress = process.env.EMAIL_POSTAL_ADDRESS?.trim();
+  if (!postalAddress) {
+    return { status: "skipped", detail: "EMAIL_POSTAL_ADDRESS not set" };
+  }
 
   const result = await adapter.createDraftCampaign({
     name: `Entiremind Weekly — ${edition.week_start}`,
     subject: content.title,
-    html: renderWeeklyEditionHtml(content),
-    plainText: renderWeeklyEditionPlainText(content),
+    html: renderWeeklyEditionHtml(content, postalAddress),
+    plainText: renderWeeklyEditionPlainText(content, postalAddress),
   });
 
   if (!result.success) {

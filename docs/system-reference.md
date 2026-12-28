@@ -748,7 +748,9 @@ Curated, themed quote library feeding the `quote` SMS content type and a dashboa
 - Daily cron `/api/cron/sync-email-contacts` (13:00 UTC): upserts active users (not `is_test`) + waitlist leads into the Resend segment, labelled with the contact properties `contact_type` (`user`/`lead`, user wins), `signup_source` and `archetype`. Off until `RESEND_CONTACT_SYNC=on`. Never changes anyone's unsubscribe status
 - Provider abstraction `src/lib/email-campaigns/` mirrors the SMS layer; Resend is the only adapter (REST over fetch). The weekly draft is scoped to an opt-in topic, so it only ever reaches people who asked for it; without `RESEND_WEEKLY_TOPIC_ID` no draft is made
 
-**Waitlist confirmation (`src/lib/email-campaigns/waitlist-confirmation.ts`):** sent through Resend right after a new address joins from `/api/leads` or `/api/quiz/lead` (not on a quiz retake). Replies go to `siteConfig.supportEmail`. A failure never affects the signup.
+**Waitlist confirmation (`src/lib/email-campaigns/waitlist-confirmation.ts`):** sent through Resend right after a new address joins from `/api/leads` or `/api/quiz/lead` (not on a quiz retake). Replies go to `siteConfig.supportEmail`. A failure never affects the signup. Plain text, signed by the founder, no postal address because it only confirms the signup.
+
+**Weekly note consent:** forms that show `WAITLIST_NOTE` send `weeklyNote: true`, saved as `leads.weekly_email_consent_at` (migration 032). The contact sync opts only those people in to the weekly topic; anyone who joined earlier was never told about it.
 
 **Required env vars (Resend):**
 
@@ -756,8 +758,9 @@ Curated, themed quote library feeding the `quote` SMS content type and a dashboa
 RESEND_API_KEY=re_xxx              # full access (contacts + broadcasts)
 RESEND_SEGMENT_ID=                 # "General"
 RESEND_WEEKLY_TOPIC_ID=            # "Weekly email", off unless a person opts in
-RESEND_FROM="Entiremind <hello@entiremind.com>"
+RESEND_FROM="Blair from Entiremind <hello@entiremind.com>"
 RESEND_CONTACT_SYNC=               # "on" lets the daily cron copy contacts over
+EMAIL_POSTAL_ADDRESS=              # weekly email footer; no weekly draft reaches Resend without it (not a home address)
 ```
 
 **Manual setup:** in Resend, verify the sending domain and create the segment, the topic (default `opt_out`) and the three contact properties above; set env vars in Vercel. Run migration 022 + the import script before the first Monday draft.

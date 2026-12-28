@@ -16,7 +16,7 @@ const faqs = [
   {
     question: "What happens when I join the waitlist?",
     answer:
-      "You share your email (and first name, if you like), and that's all. No texts yet. We'll email your invitation as soon as access opens (we'll share the date once it's confirmed), and you'll choose then whether to enroll.",
+      "You share your email (and first name, if you like), and that's all. No texts yet. We'll email you a short weekly note, and your invitation as soon as access opens (we'll share the date once it's confirmed), and you'll choose then whether to enroll.",
   },
   {
     question: "Will it cost money?",

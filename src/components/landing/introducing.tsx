@@ -1,5 +1,6 @@
 import { Compass, Sprout, Sun, type LucideIcon } from "lucide-react";
 import { WaitlistButton } from "./waitlist-button";
+import { WAITLIST_NOTE } from "./waitlist-note";
 
 const benefits: {
   icon: LucideIcon;
@@ -66,9 +67,7 @@ export function Introducing() {
             mid-page asks. */}
         <div className="mt-12 text-center">
           <WaitlistButton location="benefits" />
-          <p className="text-sm text-muted mt-3 font-sans">
-            Free to join. Get an invitation when access opens.
-          </p>
+          <p className="text-sm text-muted mt-3 font-sans">{WAITLIST_NOTE}</p>
         </div>
       </div>
     </section>

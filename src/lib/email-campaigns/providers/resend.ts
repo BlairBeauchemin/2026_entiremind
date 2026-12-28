@@ -75,6 +75,7 @@ async function contactExists(email: string): Promise<boolean> {
 }
 
 async function upsertContact(contact: CampaignContact, segmentId: string) {
+  const topicId = process.env.RESEND_WEEKLY_TOPIC_ID;
   const firstName = contact.name?.trim().split(/\s+/)[0];
   // Never includes `unsubscribed`: someone who opted out stays opted out.
   const fields = {
@@ -93,6 +94,10 @@ async function upsertContact(contact: CampaignContact, segmentId: string) {
       email: contact.email,
       ...fields,
       segments: [{ id: segmentId }],
+      // Only when the contact is created, so a later opt-out always stands.
+      ...(contact.weeklyNote && topicId
+        ? { topics: [{ id: topicId, subscription: "opt_in" }] }
+        : {}),
     });
   }
 }

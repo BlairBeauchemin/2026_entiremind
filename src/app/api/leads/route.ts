@@ -134,6 +134,8 @@ export async function POST(request: NextRequest) {
       sms_consent_timestamp: new Date().toISOString(),
       sms_consent_ip: consentIp,
       sms_consent_language: hasPhone ? (smsConsentLanguage ?? null) : null,
+      weekly_email_consent_at:
+        body.weeklyNote === true ? new Date().toISOString() : null,
     });
 
     if (error) {
@@ -159,6 +161,7 @@ export async function POST(request: NextRequest) {
     queueWaitlistConfirmation({
       email: email.toLowerCase().trim(),
       name: hasName ? name : null,
+      weeklyNote: body.weeklyNote === true,
     });
 
     // The server copies of the browser pixels' Lead, with the same event id
