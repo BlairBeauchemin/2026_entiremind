@@ -45,10 +45,15 @@ describe("buildUserData", () => {
     });
   });
 
+  it("splits, normalizes and hashes the name", () => {
+    const data = buildUserData({ name: " Mary-Ann  Lee O'Neil " });
+    expect(data).toEqual({ fn: [sha256("maryann")], ln: [sha256("oneil")] });
+    expect(buildUserData({ name: "Zoë" })).toEqual({ fn: [sha256("zoë")] });
+    expect(buildUserData({ name: " - " })).toEqual({});
+  });
+
   it("leaves out what it was not given", () => {
-    expect(buildUserData({ email: "", externalId: null })).toEqual(
-      {},
-    );
+    expect(buildUserData({ email: "", externalId: null })).toEqual({});
   });
 });
 
@@ -103,6 +108,26 @@ describe("metaContextFrom", () => {
       ip: "198.51.100.1",
       userAgent: "UA",
     });
+  });
+});
+
+describe("metaContextFrom click id", () => {
+  const headers = new Headers({
+    referer: "https://www.entiremind.com/?utm_source=fb&fbclid=AbC_123",
+  });
+
+  it("prefers the Pixel's cookie", () => {
+    const cookies = new Map([["_fbc", { value: "fb.1.5.cookie" }]]);
+    expect(metaContextFrom(headers, cookies).fbc).toBe("fb.1.5.cookie");
+  });
+
+  it("falls back to the page URL, keeping the id's case", () => {
+    expect(metaContextFrom(headers, new Map()).fbc).toMatch(
+      /^fb\.1\.\d{13}\.AbC_123$/,
+    );
+    expect(
+      metaContextFrom(new Headers({ referer: "nonsense" }), new Map()).fbc,
+    ).toBeUndefined();
   });
 });
 

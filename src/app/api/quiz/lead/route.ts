@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
       eventName: "Lead",
       eventId: conversionId,
       eventSourceUrl: request.headers.get("referer") ?? undefined,
-      user: { email, ...metaContext },
+      user: { email, name, ...metaContext },
     });
     queueTikTokEvent({
       eventName: "Lead",
