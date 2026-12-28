@@ -321,7 +321,12 @@ export async function completeFullOnboarding(
     queueMetaEvent({
       eventName: "StartTrial",
       eventId: `start_trial_${user.id}`,
-      user: { email, externalId: user.id, ...metaContext },
+      user: {
+        email,
+        name: userData?.name,
+        externalId: user.id,
+        ...metaContext,
+      },
       customData: { currency: "USD", value: 0 },
     });
     queueTikTokEvent({

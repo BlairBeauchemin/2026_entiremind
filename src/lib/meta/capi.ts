@@ -31,6 +31,8 @@ export interface MetaContext {
  */
 export interface MetaUser extends MetaContext {
   email?: string | null;
+  /** The name they typed, if any; split and hashed before sending. */
+  name?: string | null;
   /** Our own id for the person (users.id); hashed before sending. */
   externalId?: string | null;
 }
@@ -51,6 +53,21 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Meta wants names lowercase with no punctuation: "Mary-Ann O'Neil" → maryann, oneil. */
+function normalizeNames(name: string): { first?: string; last?: string } {
+  const words = name
+    .normalize("NFC")
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{M}\p{N}]/gu, ""))
+    .filter(Boolean);
+  return {
+    first: words[0],
+    last: words.length > 1 ? words[words.length - 1] : undefined,
+  };
+}
+
 /** A client-supplied event id, if it is a UUID; otherwise a fresh one. */
 export function eventIdOrNew(candidate: unknown): string {
   return typeof candidate === "string" && UUID.test(candidate)
@@ -60,6 +77,21 @@ export function eventIdOrNew(candidate: unknown): string {
 
 type HeaderSource = { get(name: string): string | null };
 type CookieSource = { get(name: string): { value: string } | undefined };
+
+/**
+ * The ad click id in Meta's `_fbc` format, built from the page's own URL. The
+ * Pixel normally stores it in a cookie; this covers visitors whose browser
+ * blocked the Pixel but who sign up on the page the ad opened.
+ */
+function clickIdFromUrl(url: string | null): string | undefined {
+  if (!url) return undefined;
+  try {
+    const fbclid = new URL(url).searchParams.get("fbclid");
+    return fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Meta's browser cookies and the request's IP and user agent. */
 export function metaContextFrom(
@@ -72,7 +104,7 @@ export function metaContextFrom(
     : (headers.get("x-real-ip") ?? undefined);
   return {
     fbp: cookies.get("_fbp")?.value || undefined,
-    fbc: cookies.get("_fbc")?.value || undefined,
+    fbc: cookies.get("_fbc")?.value || clickIdFromUrl(headers.get("referer")),
     ip: ip || undefined,
     userAgent: headers.get("user-agent") || undefined,
   };
@@ -84,6 +116,11 @@ export function buildUserData(
   const data: Record<string, string[] | string> = {};
   if (user.email && user.email.trim())
     data.em = [sha256(normalizeEmail(user.email))];
+  if (user.name) {
+    const { first, last } = normalizeNames(user.name);
+    if (first) data.fn = [sha256(first)];
+    if (last) data.ln = [sha256(last)];
+  }
   if (user.externalId) data.external_id = [sha256(user.externalId)];
   // These four go unhashed: Meta matches them as they are.
   if (user.fbp) data.fbp = user.fbp;

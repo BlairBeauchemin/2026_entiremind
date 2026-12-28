@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
       eventId,
       eventSourceUrl: request.headers.get("referer") ?? undefined,
       // Never the phone number (see MetaUser).
-      user: { email, ...metaContext },
+      user: { email, name: hasName ? name : null, ...metaContext },
     });
     queueTikTokEvent({
       eventName: "Lead",
