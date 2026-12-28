@@ -213,7 +213,7 @@ export async function generateEditionDraft(): Promise<GenerateEditionResult> {
 }
 
 export interface PushEditionResult {
-  status: "pushed" | "failed";
+  status: "pushed" | "failed" | "skipped";
   campaignId?: string;
   detail?: string;
 }
@@ -242,6 +242,12 @@ export async function pushEditionToProvider(
 
   const content = edition.content as EditionContent;
   const adapter = getEmailCampaignAdapter();
+  if (!adapter.canDraftCampaigns()) {
+    return {
+      status: "skipped",
+      detail: `${adapter.provider} env vars not configured`,
+    };
+  }
 
   const result = await adapter.createDraftCampaign({
     name: `Entiremind Weekly — ${edition.week_start}`,

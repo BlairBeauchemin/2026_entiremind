@@ -1,16 +1,16 @@
 /**
  * Email campaign provider abstraction (mirrors the SMS provider layer).
  * The app drafts campaigns and syncs contacts; approval, sending, and
- * unsubscribe compliance all live in the provider's UI.
+ * unsubscribes all live in the provider.
  */
 
-export type EmailCampaignProvider = "activecampaign";
+export type EmailCampaignProvider = "resend";
 
 export interface CampaignContact {
   email: string;
   name?: string;
-  /** e.g. "user" | "lead" — applied as provider tags */
-  tags: string[];
+  /** Labels to segment on, e.g. contact_type: "user" | "lead" */
+  properties: Record<string, string>;
 }
 
 export interface DraftCampaignInput {
@@ -36,10 +36,13 @@ export interface CreateDraftCampaignResult {
 export interface EmailCampaignProviderAdapter {
   provider: EmailCampaignProvider;
 
-  /** Whether the provider's required env vars are set (callers no-op when not) */
-  isConfigured(): boolean;
+  /** Whether copying contacts over is set up and switched on (callers no-op when not) */
+  canSyncContacts(): boolean;
 
-  /** Upsert contacts into the provider's list with tags */
+  /** Whether drafting campaigns is set up (callers no-op when not) */
+  canDraftCampaigns(): boolean;
+
+  /** Upsert contacts into the provider's list with their labels */
   syncContacts(contacts: CampaignContact[]): Promise<SyncContactsResult>;
 
   /** Create a draft campaign the founder reviews and sends in the provider UI */

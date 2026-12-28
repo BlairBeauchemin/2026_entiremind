@@ -11,6 +11,8 @@ export const siteConfig = {
     "A lightly magical SMS-based system that helps you align your thoughts, intentions, and actions to manifest your goals and dreams.",
   url: "https://www.entiremind.com",
   supportEmail: "support@entiremind.com",
+  /** Marketing email footer. Same address as /privacy and /terms. */
+  postalAddress: "Entiremind, 819 Pacific Avenue, Alameda, California 94501",
   keywords: ["manifestation", "mindset", "SMS", "intentions", "goals"],
   gtmId: "GTM-WBJQRSNT",
 } as const;

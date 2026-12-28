@@ -55,7 +55,7 @@ none of them should grow a fifth sibling without a good argument.
 |---|---|---|
 | **Paid ad launches** | Unattended spend against a live budget | `/dashboard/founder/marketing` review queue; enforced in `pipeline/publish.ts` |
 | **Organic social publishing** | Brand voice in public, hard to unpublish | `brand_channels.publish_mode` |
-| **Weekly email sends** | CAN-SPAM / list compliance on bulk mail | drafts land in ActiveCampaign; you press send |
+| **Weekly email sends** | CAN-SPAM / list compliance on bulk mail | drafts land in Resend; nothing sends without your OK |
 | **Publishing a testimonial** | It is someone's words about their own life | `/dashboard/founder` testimonial review; consent required |
 
 **And one rule that is not a gate:** the user's intention is changed by the user, in the

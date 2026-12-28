@@ -22,7 +22,7 @@ stay gated:
 
 - paid ad launches (`reviewed_by` required in `src/lib/marketing/pipeline/publish.ts`)
 - organic social posts (`brand_channels.publish_mode`, default `require_approval`)
-- weekly email editions (pushed to ActiveCampaign as drafts, never auto-sent)
+- weekly email editions (pushed to Resend as drafts, never auto-sent)
 - testimonials (published only after the user explicitly consents)
 
 **User-facing changes** pass the "trusted-friend test" in `docs/design-philosophy.md`:

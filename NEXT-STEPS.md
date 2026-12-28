@@ -59,11 +59,11 @@ sends, testimonial publishing.
 ## 2. Dashboard chores (still open from July)
 
 - **Vercel env vars**: `NEXT_PUBLIC_GTM_ID` (GTM-WBJQRSNT), `UPGRADE_LINK_SECRET`
-  (`openssl rand -base64 32`), the four `ACTIVECAMPAIGN_*` vars, `GEMINI_API_KEY`
+  (`openssl rand -base64 32`), the `RESEND_*` vars (see `.env.example`), `GEMINI_API_KEY`
   (https://aistudio.google.com/apikey — without it the marketing-generate cron fails on
   image pieces).
-- **ActiveCampaign**: create the list, verify the sending domain (DKIM), then the two AC
-  crons start working.
+- **Resend** (replaced ActiveCampaign, Dec 28, 2026): verify the sending domain, then set
+  `RESEND_CONTACT_SYNC=on` once it's decided which test signups to leave out.
 - **GTM container**: add GA4 tags per `docs/marketing/gtm-setup.md` — events fire today but
   land nowhere.
 - **Stripe**: enable Smart Retries (the dunning flow assumes it).

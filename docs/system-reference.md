@@ -368,7 +368,7 @@ it's your turn." Any change to the consent flow may need Twilio re-approval.
      exclude current members. A Lead value only once trial→paid rates are known.
 2. **Wiring up email** — the waitlist is now email-only (`leads.phone IS NULL` for email
    signups) and `/thank-you?via=email` promises "We'll email your invitation". Connect leads to
-   the email provider (ActiveCampaign sync exists: `/api/cron/sync-email-contacts`,
+   the email provider (Resend sync exists, switched off: `/api/cron/sync-email-contacts`,
    `src/lib/email-campaigns/`) and decide what a new signup receives.
 3. **Making some ads** — creative for the paid launch; `/lp/form`, `/lp/modal` and
    `/lp/phone-first` are ready as ad destinations. Paid launches stay founder-gated.
@@ -722,7 +722,7 @@ Plan: `docs/prds/../plans/2026-07-04-monetization-growth.md`. Migration: `020_va
 
 #### Curated Quote Library + Weekly Email Editions
 
-Curated, themed quote library feeding the `quote` SMS content type and a dashboard card, plus an AI-drafted weekly email pushed to ActiveCampaign as a draft campaign.
+Curated, themed quote library feeding the `quote` SMS content type and a dashboard card, plus an AI-drafted weekly email pushed to Resend as a draft broadcast.
 
 - **Database migration**: `supabase/migrations/022_quotes_and_weekly_editions.sql`
 
@@ -739,20 +739,20 @@ Curated, themed quote library feeding the `quote` SMS content type and a dashboa
 
 - Monday cron `/api/cron/weekly-edition-draft` (16:00 UTC): rotates to the least-recently-used theme, picks 3 library quotes (excluding the last 8 editions' quotes), drafts title/intro/reflection/question via direct Anthropic call (`ANTHROPIC_EDITION_MODEL`, default `claude-sonnet-4-6`), renders branded HTML (`src/lib/email-campaigns/template.ts`), and pushes it into the email provider as a **draft campaign**
 - **Nothing is ever auto-sent** — the founder reviews, tweaks, and sends from the provider's UI; the provider owns list management, unsubscribe compliance, and delivery
-- Daily cron `/api/cron/sync-email-contacts` (13:00 UTC): upserts active users + waitlist leads into the provider list (tagged `user`/`lead`, deduped by email, user wins)
-- Provider abstraction `src/lib/email-campaigns/` mirrors the SMS layer; ActiveCampaign is the only adapter (contact sync via v3 API; draft campaign creation via legacy v1 `message_add` + `campaign_create` because v3 cannot link a message to a campaign)
+- Daily cron `/api/cron/sync-email-contacts` (13:00 UTC): upserts active users (not `is_test`) + waitlist leads into the Resend segment, labelled with the contact properties `contact_type` (`user`/`lead`, user wins), `signup_source` and `archetype`. Off until `RESEND_CONTACT_SYNC=on`. Never changes anyone's unsubscribe status
+- Provider abstraction `src/lib/email-campaigns/` mirrors the SMS layer; Resend is the only adapter (REST over fetch). The weekly draft is scoped to an opt-in topic, so it only ever reaches people who asked for it; without `RESEND_WEEKLY_TOPIC_ID` no draft is made
 
-**Required env vars (ActiveCampaign):**
+**Required env vars (Resend):**
 
 ```
-ACTIVECAMPAIGN_API_URL=https://youraccount.api-us1.com
-ACTIVECAMPAIGN_API_KEY=your_api_key
-ACTIVECAMPAIGN_LIST_ID=1
-ACTIVECAMPAIGN_FROM_EMAIL=hello@entiremind.com
-ACTIVECAMPAIGN_FROM_NAME=Entiremind   # optional, defaults to Entiremind
+RESEND_API_KEY=re_xxx              # full access (contacts + broadcasts)
+RESEND_SEGMENT_ID=                 # "General"
+RESEND_WEEKLY_TOPIC_ID=            # "Weekly email", off unless a person opts in
+RESEND_FROM="Entiremind <hello@entiremind.com>"
+RESEND_CONTACT_SYNC=               # "on" lets the daily cron copy contacts over
 ```
 
-**Manual setup:** create the AC list, verify the sending domain (DKIM) in AC, set env vars in Vercel. Run migration 022 + the import script before the first Monday draft.
+**Manual setup:** in Resend, verify the sending domain and create the segment, the topic (default `opt_out`) and the three contact properties above; set env vars in Vercel. Run migration 022 + the import script before the first Monday draft.
 
 #### Marketing Content & Ads Engine (multi-brand)
 
@@ -829,7 +829,7 @@ Migration: `025_public_quiz_leads.sql`.
 - API `POST /api/quiz/lead` — zod-validated, server re-runs `scoreProfile()` (client results never trusted), **upserts on `leads.email`**: retakes refresh quiz fields but never clobber original `source`, revoke prior `sms_consent`, or overwrite a stored phone. New leads get `source='quiz'` (or validated `share-{slug}`)
 - Share attribution loop: `/archetype/[slug]` CTAs now link `/quiz?src=share-{slug}`; the gate forwards `source`; funnel queries see `landing_page` / `quiz` / `share-*`
 - Analytics: `quiz_start`, `quiz_step`, `quiz_partial_reveal`, `quiz_gate_submit` (also fires GA4 `generate_lead` with `lead_source: quiz`), `quiz_complete`, `quiz_share_click` in `src/lib/analytics.ts`
-- ActiveCampaign contact sync tags quiz leads `quiz-lead` + `archetype-{slug}` — nurture automations segment in AC, no code
+- The Resend contact sync labels quiz leads with `archetype` — nurture automations segment in Resend, no code
 - `leads` columns added (migration 025): `archetype`, `quiz_answers`, `quiz_version`, `quiz_completed_at`
 
 **SEO plumbing:**
