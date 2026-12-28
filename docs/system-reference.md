@@ -78,10 +78,10 @@ npx shadcn@latest add [component]
 - Conversion-optimized landing page for email/phone capture
 - Mobile-responsive layouts
 - **The world is "Daylight"**: warm linen ground, near-black ink, a single saturated
-  cobalt, gold as foil-style ornament only. It should read as _printed_, not
+  cobalt, gold as foil-style ornament only. It should read as *printed*, not
   rendered — physical journals and decks are a stated future direction, so no
   identity may depend on gradients, glow, or backlit colour. There is **no dark
-  mode** and no theme toggle. The one exception is a _place_, not a mode: The Space
+  mode** and no theme toggle. The one exception is a *place*, not a mode: The Space
   (`/space`) is a night sky, with its own bounded token ramp that nothing else may
   use — see the "One night surface" rule in `DESIGN.md`.
 
@@ -851,7 +851,7 @@ Migration: `025_public_quiz_leads.sql`.
 - Veo video generation (stub)
 - `/api/cron/reconcile-enrichment` is built but unscheduled (Vercel cron-slot limit)
 
-**Not a gap — a decision:** autonomous intention updates are _not_ on this list and never
+**Not a gap — a decision:** autonomous intention updates are *not* on this list and never
 will be. See "Intentions are the user's" above.
 
 #### Technique Playbook
@@ -883,12 +883,12 @@ A curated, founder-editable library of distilled thinking-tools (from books like
 A rhetorical-stance axis for daily prompts, **orthogonal to `content_type`**. `content_type`
 picks the topic; `message_mode` picks how the message stands:
 
-| Mode         | What it does                                                    |
-| ------------ | --------------------------------------------------------------- |
-| `question`   | ends with a question — the historical default                   |
-| `mirror`     | declaratively reflects a specific thing they said, or a pattern |
-| `callback`   | references something from weeks ago and contrasts it with now   |
-| `attunement` | one grounded statement that lands, with no question at all      |
+| Mode | What it does |
+|---|---|
+| `question` | ends with a question — the historical default |
+| `mirror` | declaratively reflects a specific thing they said, or a pattern |
+| `callback` | references something from weeks ago and contrasts it with now |
+| `attunement` | one grounded statement that lands, with no question at all |
 
 - Selection: `selectMessageMode` / `decideMessageMode` in `src/lib/ai/prompts.ts`; every send
   is tagged `messages.message_mode` (NULL for acks, recaps, reconnects and other non-prompts),
@@ -903,9 +903,9 @@ picks the topic; `message_mode` picks how the message stands:
 - **Shipped dark and later switched on.** `feeling_seen_enabled` defaulted to `false` from
   migration 026 (July) until migration **029** flipped it, so every send in between was
   `question`. If prompts suddenly read differently, this is why.
-- Migration 026 seeded a `system_prompts` row, _"Craft pass v1 (feeling-seen)"_ — it adds
+- Migration 026 seeded a `system_prompts` row, *"Craft pass v1 (feeling-seen)"* — it adds
   concrete exemplars and bans flat template shapes (e.g. "Good morning, Alex. What's one
-  thing you'd like to notice today?"). The migration inserts it **inactive**, but in _this_
+  thing you'd like to notice today?"). The migration inserts it **inactive**, but in *this*
   production database it was **activated on 2026-07-25** and has driven every daily prompt
   since. `loadActiveSystemPrompt()` (`src/lib/ai/system-prompt.ts`) falls back to the
   built-in `SYSTEM_PROMPT` constant only when no row is active — which is no longer the case

@@ -4,6 +4,7 @@ Planning notes, moved out of `CLAUDE.md` in December 2026 (CLAUDE.md now holds o
 and gotchas). This is the founder's November 2026 ordering and may be out of date — the
 founder sets priorities per task.
 
+
 Now: design tweaks to the landing page (`claude/landing-design-tweaks`).
 
 1. **Ad tracking.** GTM is live (`GTM-WBJQRSNT`); remaining work is inside GTM plus our
