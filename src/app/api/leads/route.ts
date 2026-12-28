@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase";
+import { saveAdSource } from "@/lib/ad-source";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
@@ -147,6 +148,12 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
+
+    await saveAdSource(
+      supabase,
+      { table: "leads", email: email.toLowerCase().trim() },
+      request.cookies,
+    );
 
     // The server copies of the browser pixels' Lead, with the same event id
     // (the form sends it), so Meta and TikTok each count this signup once.

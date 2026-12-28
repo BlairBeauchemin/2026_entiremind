@@ -1,8 +1,11 @@
 import { type NextRequest } from "next/server";
+import { rememberAdSource } from "@/lib/ad-source";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function middleware(request: NextRequest) {
-  return await updateSession(request);
+  const response = await updateSession(request);
+  rememberAdSource(request, response);
+  return response;
 }
 
 export const config = {

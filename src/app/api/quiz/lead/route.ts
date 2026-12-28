@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase";
+import { saveAdSource } from "@/lib/ad-source";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
@@ -183,6 +184,9 @@ export async function POST(request: NextRequest) {
         }
       }
     }
+
+    // Only fills an empty value, so a retake never changes where they came from.
+    await saveAdSource(supabase, { table: "leads", email }, request.cookies);
 
     // The browser reports this as a Lead whether the email is new or a
     // retake, so the server copy does too, with the same event id.
