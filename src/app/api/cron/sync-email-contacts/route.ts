@@ -10,7 +10,7 @@ export const maxDuration = 300;
 
 /**
  * Email Contact Sync Cron: upsert active users and waitlist leads into the
- * email campaign provider's list (tagged 'user' / 'lead') so the weekly
+ * email campaign provider's list (labelled 'user' / 'lead') so the weekly
  * edition audience stays current. Unsubscribes are handled entirely by the
  * provider — contacts who opted out there stay opted out; re-syncing an
  * existing contact does not resubscribe them.
@@ -24,11 +24,11 @@ export async function GET(request: Request) {
   const authError = requireCronAuth(request);
   if (authError) return authError;
 
-  // No provider configured yet: clean no-op rather than a daily 500.
+  // Not set up or not switched on: clean no-op rather than a daily 500.
   const adapter = getEmailCampaignAdapter();
-  if (!adapter.isConfigured()) {
+  if (!adapter.canSyncContacts()) {
     console.log(
-      `Contact sync skipped: ${adapter.provider} env vars not configured`,
+      `Contact sync skipped: ${adapter.provider} not configured or switched off`,
     );
     return NextResponse.json({
       success: true,
@@ -48,6 +48,8 @@ export async function GET(request: Request) {
       .from("users")
       .select("email, name")
       .eq("status", "active")
+      // Founder-simulator personas are not people.
+      .eq("is_test", false)
       .not("email", "is", null),
     supabase.from("leads").select("email, name, source, archetype"),
   ]);
@@ -60,21 +62,22 @@ export async function GET(request: Request) {
     );
   }
 
-  // Dedupe by lowercased email; a lead who became a user is tagged 'user'.
-  // Quiz-driven leads additionally carry 'quiz-lead' + their archetype so
-  // nurture automations in the provider can segment without any code here.
+  // Dedupe by lowercased email; a lead who became a user is labelled
+  // 'user' and keeps where they signed up and their quiz archetype, so
+  // automations in the provider can segment without any code here.
   const contacts = new Map<string, CampaignContact>();
   for (const lead of leads ?? []) {
     if (!lead.email) continue;
     const email = lead.email.toLowerCase().trim();
-    const tags = ["lead"];
-    if (lead.archetype) {
-      tags.push("quiz-lead", `archetype-${lead.archetype}`);
-    }
     contacts.set(email, {
       email,
-      name: lead.name ?? undefined,
-      tags,
+      // The quiz stores this placeholder when no name was given.
+      name: lead.name === "Quiz taker" ? undefined : (lead.name ?? undefined),
+      properties: {
+        contact_type: "lead",
+        ...(lead.source ? { signup_source: lead.source } : {}),
+        ...(lead.archetype ? { archetype: lead.archetype } : {}),
+      },
     });
   }
   for (const user of users ?? []) {
@@ -83,7 +86,10 @@ export async function GET(request: Request) {
     contacts.set(email, {
       email,
       name: user.name ?? undefined,
-      tags: ["user"],
+      properties: {
+        ...contacts.get(email)?.properties,
+        contact_type: "user",
+      },
     });
   }
 

@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <h1 className="font-serif text-4xl md:text-5xl text-ink mb-4">
             Privacy Policy
           </h1>
-          <p className="text-muted mb-12">Last updated: December 27, 2026</p>
+          <p className="text-muted mb-12">Last updated: December 28, 2026</p>
 
           <div className="prose prose-teal max-w-none space-y-8 text-ink">
             <section>
@@ -158,7 +158,7 @@ export default function PrivacyPage() {
                   data-processing terms: Twilio (SMS delivery), Stripe (payment
                   processing), Anthropic (AI processing of the messages you
                   send, so our replies can reflect what you share), Supabase and
-                  Vercel (data storage and hosting), and ActiveCampaign (email)
+                  Vercel (data storage and hosting), and Resend (email)
                 </li>
                 <li>
                   <strong>Advertising Partners:</strong> With Meta (Facebook and

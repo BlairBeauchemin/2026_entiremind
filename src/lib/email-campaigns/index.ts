@@ -2,7 +2,7 @@ import type {
   EmailCampaignProvider,
   EmailCampaignProviderAdapter,
 } from "./types";
-import { activeCampaignAdapter } from "./providers/activecampaign";
+import { resendAdapter } from "./providers/resend";
 
 // Re-export types
 export type {
@@ -18,9 +18,9 @@ export type {
  * Get the current email campaign provider from environment
  */
 export function getEmailCampaignProvider(): EmailCampaignProvider {
-  // Only ActiveCampaign today; the adapter interface keeps a future
-  // Mailchimp/Kit switch to a single new provider file.
-  return "activecampaign";
+  // Only Resend today; the adapter interface keeps a future switch to a
+  // single new provider file.
+  return "resend";
 }
 
 /**
@@ -28,8 +28,8 @@ export function getEmailCampaignProvider(): EmailCampaignProvider {
  */
 export function getEmailCampaignAdapter(): EmailCampaignProviderAdapter {
   switch (getEmailCampaignProvider()) {
-    case "activecampaign":
+    case "resend":
     default:
-      return activeCampaignAdapter;
+      return resendAdapter;
   }
 }

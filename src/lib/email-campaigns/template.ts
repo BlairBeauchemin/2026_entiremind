@@ -3,10 +3,14 @@
  * want table layouts and inline styles, and a single template doesn't
  * justify a rendering dependency.
  *
- * The HTML includes ActiveCampaign's required personalization tags
- * (%SENDER-INFO-SINGLELINE%, %UNSUBSCRIBELINK%) — AC injects the compliant
- * sender address and unsubscribe link at send time.
+ * Resend swaps {{{RESEND_UNSUBSCRIBE_URL}}} for each person's own link at send
+ * time. It does not add a postal address, which US law requires in marketing
+ * email, so the footer carries ours.
  */
+
+import { siteConfig } from "@/config/site";
+
+const UNSUBSCRIBE_URL = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 
 export interface WeeklyEditionContent {
   title: string;
@@ -114,9 +118,9 @@ export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
           <!-- Footer -->
           <tr>
             <td align="center" style="padding: 24px 0 0 0; border-top: 1px solid ${RULE};">
-              <p style="margin: 16px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.6; color: ${MUTED};">You're receiving this because you joined Entiremind.</p>
-              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: ${MUTED};">%SENDER-INFO-SINGLELINE%</p>
-              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px;"><a href="%UNSUBSCRIBELINK%" style="color: ${COBALT};">Unsubscribe</a></p>
+              <p style="margin: 16px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.6; color: ${MUTED};">You're receiving this because you asked for our weekly email.</p>
+              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: ${MUTED};">${escapeHtml(siteConfig.postalAddress)}</p>
+              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px;"><a href="${UNSUBSCRIBE_URL}" style="color: ${COBALT};">Unsubscribe</a></p>
             </td>
           </tr>
 
@@ -151,7 +155,8 @@ export function renderWeeklyEditionPlainText(
     content.question,
     "",
     "---",
-    "You're receiving this because you joined Entiremind.",
-    "Unsubscribe: %UNSUBSCRIBELINK%",
+    "You're receiving this because you asked for our weekly email.",
+    siteConfig.postalAddress,
+    `Unsubscribe: ${UNSUBSCRIBE_URL}`,
   ].join("\n");
 }

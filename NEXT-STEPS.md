@@ -3,6 +3,7 @@
 Where everything stands and what's open. Ordered by urgency, written to be read from a phone.
 
 **Quick links**
+
 - Vercel: https://vercel.com/blairs-projects-7e709a29/2026-entiremind
 - Supabase SQL editor: https://supabase.com/dashboard/project/cprzebhlwfibajrrtuqp/sql
 - Founder dashboard: https://www.entiremind.com/dashboard/founder
@@ -20,7 +21,7 @@ doc at all; `CLAUDE.md` carried three wrong migration numbers and said onboardin
 steps when it's 15.
 
 **Founder-approval gates are gone except where they earn their place.** Techniques now go
-live when you digest them. Message modes are switched on. Intention drift texts the *user*
+live when you digest them. Message modes are switched on. Intention drift texts the _user_
 instead of queueing for you — and critically, **nothing rewrites a user's intention**; the
 old "approve" action that did is deleted.
 
@@ -32,7 +33,7 @@ sends, testimonial publishing.
 1. **Run migration `029_autonomous_operation.sql`** in the Supabase SQL editor. Until you
    do, message modes stay off and drift nudges will fail on the status constraint.
 2. **Sanity check** — `select feeling_seen_enabled, intention_shift_min_confidence from
-   content_selection_config;` → should be `true, 0.60`.
+content_selection_config;` → should be `true, 0.60`.
 3. **Watch the next few daily sends.** Prompts should start varying between questions,
    mirrors, callbacks and plain statements. If they all still read as questions,
    `feeling_seen_enabled` didn't take.
@@ -59,11 +60,11 @@ sends, testimonial publishing.
 ## 2. Dashboard chores (still open from July)
 
 - **Vercel env vars**: `NEXT_PUBLIC_GTM_ID` (GTM-WBJQRSNT), `UPGRADE_LINK_SECRET`
-  (`openssl rand -base64 32`), the four `ACTIVECAMPAIGN_*` vars, `GEMINI_API_KEY`
+  (`openssl rand -base64 32`), the `RESEND_*` vars (see `.env.example`), `GEMINI_API_KEY`
   (https://aistudio.google.com/apikey — without it the marketing-generate cron fails on
   image pieces).
-- **ActiveCampaign**: create the list, verify the sending domain (DKIM), then the two AC
-  crons start working.
+- **Resend** (replaced ActiveCampaign, Dec 28, 2026): verify the sending domain, then set
+  `RESEND_CONTACT_SYNC=on` once it's decided which test signups to leave out.
 - **GTM container**: add GA4 tags per `docs/marketing/gtm-setup.md` — events fire today but
   land nowhere.
 - **Stripe**: enable Smart Retries (the dunning flow assumes it).

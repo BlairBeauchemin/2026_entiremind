@@ -7,8 +7,8 @@ export const maxDuration = 60;
 /**
  * Weekly Edition Draft Cron: generate this week's themed email edition
  * (3 quotes + AI reflection + question) and push it into the email campaign
- * provider (ActiveCampaign) as a draft. The founder reviews, tweaks, and
- * sends it from the provider's UI — nothing is ever sent automatically.
+ * provider (Resend) as a draft. The founder reviews, tweaks, and sends it
+ * from there — nothing is ever sent automatically.
  *
  * Runs Mondays via Vercel Cron.
  * Security: Protected by CRON_SECRET header (Vercel adds this automatically)
@@ -37,11 +37,11 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     {
-      success: push.status === "pushed",
+      success: push.status !== "failed",
       draft,
       push,
       duration_ms: Date.now() - startTime,
     },
-    { status: push.status === "pushed" ? 200 : 500 },
+    { status: push.status === "failed" ? 500 : 200 },
   );
 }
