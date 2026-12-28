@@ -23,14 +23,14 @@ export interface WeeklyEditionContent {
 // Brand tokens, mirrored from DESIGN.md. Email clients need literal hex in
 // inline styles, so these cannot read the CSS custom properties — keep them in
 // sync by hand when the palette moves.
-const INK = "#14120F";
-const MUTED = "#5B5346";
-const LINEN = "#F2EFE9";
-const COBALT = "#2A3A9C";
-const RULE = "#D8CFBE";
-const SURFACE = "#F8F5EE";
+export const INK = "#14120F";
+export const MUTED = "#5B5346";
+export const LINEN = "#F2EFE9";
+export const COBALT = "#2A3A9C";
+export const RULE = "#D8CFBE";
+export const SURFACE = "#F8F5EE";
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

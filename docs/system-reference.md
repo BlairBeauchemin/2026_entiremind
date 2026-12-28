@@ -748,6 +748,8 @@ Curated, themed quote library feeding the `quote` SMS content type and a dashboa
 - Daily cron `/api/cron/sync-email-contacts` (13:00 UTC): upserts active users (not `is_test`) + waitlist leads into the Resend segment, labelled with the contact properties `contact_type` (`user`/`lead`, user wins), `signup_source` and `archetype`. Off until `RESEND_CONTACT_SYNC=on`. Never changes anyone's unsubscribe status
 - Provider abstraction `src/lib/email-campaigns/` mirrors the SMS layer; Resend is the only adapter (REST over fetch). The weekly draft is scoped to an opt-in topic, so it only ever reaches people who asked for it; without `RESEND_WEEKLY_TOPIC_ID` no draft is made
 
+**Waitlist confirmation (`src/lib/email-campaigns/waitlist-confirmation.ts`):** sent through Resend right after a new address joins from `/api/leads` or `/api/quiz/lead` (not on a quiz retake). Replies go to `siteConfig.supportEmail`. A failure never affects the signup.
+
 **Required env vars (Resend):**
 
 ```

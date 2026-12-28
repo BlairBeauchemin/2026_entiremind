@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { saveAdSource } from "@/lib/ad-source";
+import { queueWaitlistConfirmation } from "@/lib/email-campaigns/waitlist-confirmation";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
@@ -182,6 +183,9 @@ export async function POST(request: NextRequest) {
             { status: 500 },
           );
         }
+      } else {
+        // New to the list only: a retake is not a second signup.
+        queueWaitlistConfirmation({ email, name });
       }
     }
 

@@ -34,7 +34,8 @@ class ResendError extends Error {
   }
 }
 
-async function request<T>(
+/** One call to the Resend API. Throws on any failure. */
+export async function resendRequest<T>(
   method: "GET" | "POST" | "PATCH",
   path: string,
   body?: unknown,
@@ -65,7 +66,7 @@ async function request<T>(
 
 async function contactExists(email: string): Promise<boolean> {
   try {
-    await request("GET", `/contacts/${encodeURIComponent(email)}`);
+    await resendRequest("GET", `/contacts/${encodeURIComponent(email)}`);
     return true;
   } catch (err) {
     if (err instanceof ResendError && err.status === 404) return false;
@@ -82,13 +83,13 @@ async function upsertContact(contact: CampaignContact, segmentId: string) {
   };
 
   if (await contactExists(contact.email)) {
-    await request(
+    await resendRequest(
       "PATCH",
       `/contacts/${encodeURIComponent(contact.email)}`,
       fields,
     );
   } else {
-    await request("POST", "/contacts", {
+    await resendRequest("POST", "/contacts", {
       email: contact.email,
       ...fields,
       segments: [{ id: segmentId }],
@@ -150,16 +151,20 @@ export const resendAdapter: EmailCampaignProviderAdapter = {
     }
 
     try {
-      const broadcast = await request<{ id: string }>("POST", "/broadcasts", {
-        name: input.name,
-        segment_id: segmentId,
-        topic_id: topicId,
-        from,
-        subject: input.subject,
-        html: input.html,
-        text: input.plainText,
-        send: false, // draft: the founder reviews and sends it
-      });
+      const broadcast = await resendRequest<{ id: string }>(
+        "POST",
+        "/broadcasts",
+        {
+          name: input.name,
+          segment_id: segmentId,
+          topic_id: topicId,
+          from,
+          subject: input.subject,
+          html: input.html,
+          text: input.plainText,
+          send: false, // draft: the founder reviews and sends it
+        },
+      );
       return { success: true, campaignId: broadcast.id };
     } catch (err) {
       return {
