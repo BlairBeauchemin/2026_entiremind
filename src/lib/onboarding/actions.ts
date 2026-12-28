@@ -5,6 +5,7 @@ import { createServiceRoleClient } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies, headers } from "next/headers";
+import { saveAdSource } from "@/lib/ad-source";
 import { metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
 import { absoluteUrl } from "@/config/site";
@@ -316,6 +317,11 @@ export async function completeFullOnboarding(
   if (trialStarted) {
     const requestHeaders = await headers();
     const requestCookies = await cookies();
+    await saveAdSource(
+      adminClient,
+      { table: "users", id: user.id },
+      requestCookies,
+    );
     const metaContext = metaContextFrom(requestHeaders, requestCookies);
     const email = user.email;
     queueMetaEvent({

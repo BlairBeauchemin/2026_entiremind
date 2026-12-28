@@ -76,9 +76,9 @@ export default function PrivacyPage() {
                   <strong>Website Usage Data:</strong> When you visit our
                   website, we and our advertising partners collect information
                   such as the pages you view, actions you take (for example,
-                  joining the waitlist), your IP address, browser type, and
-                  cookie identifiers. See &quot;Cookies, Advertising and
-                  Analytics&quot; below.
+                  joining the waitlist), the ad or link that brought you to us,
+                  your IP address, browser type, and cookie identifiers. See
+                  &quot;Cookies, Advertising and Analytics&quot; below.
                 </li>
               </ul>
             </section>
@@ -200,6 +200,12 @@ export default function PrivacyPage() {
                 when browsers block cookies. We use this only to understand how
                 our website and ads are working and to show our ads to people
                 likely to find Entiremind useful.
+              </p>
+              <p className="leading-relaxed mb-4">
+                If you arrive from an ad or a tagged link, we also keep our own
+                cookie for up to 90 days that remembers which one it was. If you
+                join, we save that with your sign-up so we know which ads are
+                working.
               </p>
               <p className="leading-relaxed mb-4">
                 This includes showing our ads to people who have visited our
