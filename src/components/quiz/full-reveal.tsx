@@ -74,8 +74,7 @@ export function FullReveal({
       <div className="space-y-4 text-center pt-2">
         <ShareResult archetype={profile.archetype} />
         <p className="text-xs text-muted">
-          You&apos;re on the list — we&apos;ll email your reading and let you
-          know when the daily practice opens.{" "}
+          You&apos;re on the list. We&apos;ll email you when access opens.{" "}
           <Link href="/" className="underline hover:text-cobalt">
             Back to Entiremind
           </Link>

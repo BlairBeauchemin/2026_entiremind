@@ -6,6 +6,7 @@ import { HeroSceneMobile, type MobileSceneOption } from "./hero-scene-mobile";
 import { heroInter } from "./hero-font";
 import { EmailWaitlistForm } from "./email-waitlist-form";
 import { useWaitlistAsk } from "./signup-variant";
+import { WAITLIST_NOTE } from "./waitlist-note";
 
 // The prints, board and phone drift gently. Off under reduced motion.
 const HERO_MOTION = ["float-strong"] as const;
@@ -120,7 +121,7 @@ export function Hero({
                 <EmailWaitlistForm
                   id={anchorId}
                   location="hero"
-                  note="Free to join. Get an invitation when access opens."
+                  note={WAITLIST_NOTE}
                   stacked={Boolean(mobileScene)}
                 />
               </div>
@@ -137,7 +138,7 @@ export function Hero({
                   Join the waitlist
                 </button>
                 <p className="text-sm text-muted mt-3 font-sans">
-                  Free to join. Get an invitation when access opens.
+                  {WAITLIST_NOTE}
                 </p>
               </div>
             )}

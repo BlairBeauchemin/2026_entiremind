@@ -51,7 +51,9 @@ export async function GET(request: Request) {
       // Founder-simulator personas are not people.
       .eq("is_test", false)
       .not("email", "is", null),
-    supabase.from("leads").select("email, name, source, archetype"),
+    supabase
+      .from("leads")
+      .select("email, name, source, archetype, weekly_email_consent_at"),
   ]);
 
   if (usersError || leadsError) {
@@ -78,6 +80,7 @@ export async function GET(request: Request) {
         ...(lead.source ? { signup_source: lead.source } : {}),
         ...(lead.archetype ? { archetype: lead.archetype } : {}),
       },
+      weeklyNote: Boolean(lead.weekly_email_consent_at),
     });
   }
   for (const user of users ?? []) {
@@ -86,6 +89,7 @@ export async function GET(request: Request) {
     contacts.set(email, {
       email,
       name: user.name ?? undefined,
+      weeklyNote: contacts.get(email)?.weeklyNote,
       properties: {
         ...contacts.get(email)?.properties,
         contact_type: "user",

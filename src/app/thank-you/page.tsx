@@ -38,8 +38,8 @@ export default async function ThankYouPage({
 
           {viaEmail ? (
             <p className="text-lg text-muted font-light leading-relaxed mb-4">
-              We&apos;ll email your invitation when access opens. Keep an eye on
-              your inbox.
+              You&apos;re in. We just sent you a quick hello. If you don&apos;t
+              see it, check your spam folder.
             </p>
           ) : (
             <>

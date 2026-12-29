@@ -70,12 +70,26 @@ describe("contact sync", () => {
     });
   });
 
+  it("opts in to the weekly note only people whose form mentioned it", async () => {
+    for (const weeklyNote of [true, false]) {
+      fetchMock
+        .mockResolvedValueOnce(respond({ name: "not_found" }, 404))
+        .mockResolvedValueOnce(respond({ id: "c1" }));
+      await resendAdapter.syncContacts([{ ...lead, weeklyNote }]);
+    }
+    expect(call(1).body.topics).toEqual([
+      { id: "topic", subscription: "opt_in" },
+    ]);
+    expect(call(3).body).not.toHaveProperty("topics");
+  });
+
   it("never touches an existing contact's subscription", async () => {
     fetchMock
       .mockResolvedValueOnce(respond({ id: "c1", unsubscribed: true }))
       .mockResolvedValueOnce(respond({ id: "c1" }));
-    await resendAdapter.syncContacts([lead]);
+    await resendAdapter.syncContacts([{ ...lead, weeklyNote: true }]);
     expect(call(1).method).toBe("PATCH");
+    expect(call(1).body).not.toHaveProperty("topics");
     expect(call(1).body).not.toHaveProperty("unsubscribed");
   });
 
@@ -121,11 +135,11 @@ describe("weekly draft", () => {
       question: "Q",
     };
     for (const body of [
-      renderWeeklyEditionHtml(content),
-      renderWeeklyEditionPlainText(content),
+      renderWeeklyEditionHtml(content, "PO Box 1"),
+      renderWeeklyEditionPlainText(content, "PO Box 1"),
     ]) {
       expect(body).toContain("{{{RESEND_UNSUBSCRIBE_URL}}}");
-      expect(body).toContain("819 Pacific Avenue");
+      expect(body).toContain("PO Box 1");
       expect(body).not.toMatch(/%[A-Z-]+%/);
     }
   });

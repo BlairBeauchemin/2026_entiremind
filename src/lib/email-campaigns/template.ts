@@ -5,10 +5,9 @@
  *
  * Resend swaps {{{RESEND_UNSUBSCRIBE_URL}}} for each person's own link at send
  * time. It does not add a postal address, which US law requires in marketing
- * email, so the footer carries ours.
+ * email, so the footer carries EMAIL_POSTAL_ADDRESS. Never the founder's home
+ * address: nothing is drafted until another one is set.
  */
-
-import { siteConfig } from "@/config/site";
 
 const UNSUBSCRIBE_URL = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 
@@ -38,7 +37,10 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
+export function renderWeeklyEditionHtml(
+  content: WeeklyEditionContent,
+  postalAddress: string,
+): string {
   const quotesHtml = content.quotes
     .map(
       (q) => `
@@ -119,7 +121,7 @@ export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
           <tr>
             <td align="center" style="padding: 24px 0 0 0; border-top: 1px solid ${RULE};">
               <p style="margin: 16px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.6; color: ${MUTED};">You're receiving this because you asked for our weekly email.</p>
-              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: ${MUTED};">${escapeHtml(siteConfig.postalAddress)}</p>
+              <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: ${MUTED};">${escapeHtml(postalAddress)}</p>
               <p style="margin: 8px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 12px;"><a href="${UNSUBSCRIBE_URL}" style="color: ${COBALT};">Unsubscribe</a></p>
             </td>
           </tr>
@@ -134,6 +136,7 @@ export function renderWeeklyEditionHtml(content: WeeklyEditionContent): string {
 
 export function renderWeeklyEditionPlainText(
   content: WeeklyEditionContent,
+  postalAddress: string,
 ): string {
   const quotes = content.quotes
     .map((q) => `"${q.text}"\n— ${q.author}`)
@@ -156,7 +159,7 @@ export function renderWeeklyEditionPlainText(
     "",
     "---",
     "You're receiving this because you asked for our weekly email.",
-    siteConfig.postalAddress,
+    postalAddress,
     `Unsubscribe: ${UNSUBSCRIBE_URL}`,
   ].join("\n");
 }

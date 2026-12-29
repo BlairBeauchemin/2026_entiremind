@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { saveAdSource } from "@/lib/ad-source";
+import { queueWaitlistConfirmation } from "@/lib/email-campaigns/waitlist-confirmation";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
@@ -60,6 +61,8 @@ const payloadSchema = z.object({
   source: z.string().max(40).optional(),
   /** The id the browser also sends with its Pixel Lead (Meta dedup). */
   eventId: z.string().max(64).optional(),
+  /** The form told them about the weekly note. */
+  weeklyNote: z.boolean().optional().default(false),
   /** Honeypot — humans never see this field; bots that fill it get a 200 no-op. */
   website: z.string().optional().default(""),
 });
@@ -87,6 +90,7 @@ export async function POST(request: NextRequest) {
       source,
       website,
       eventId,
+      weeklyNote,
     } = parsed.data;
 
     // Honeypot tripped: pretend success, store nothing.
@@ -171,6 +175,7 @@ export async function POST(request: NextRequest) {
         sms_consent_timestamp: now,
         sms_consent_ip: consentIp,
         sms_consent_language: smsConsentLanguage ?? null,
+        weekly_email_consent_at: weeklyNote ? now : null,
         ...quizFields,
       });
       if (error) {
@@ -182,6 +187,9 @@ export async function POST(request: NextRequest) {
             { status: 500 },
           );
         }
+      } else {
+        // New to the list only: a retake is not a second signup.
+        queueWaitlistConfirmation({ email, name, weeklyNote });
       }
     }
 

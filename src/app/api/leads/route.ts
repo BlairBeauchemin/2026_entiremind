@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { saveAdSource } from "@/lib/ad-source";
+import { queueWaitlistConfirmation } from "@/lib/email-campaigns/waitlist-confirmation";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
@@ -133,6 +134,8 @@ export async function POST(request: NextRequest) {
       sms_consent_timestamp: new Date().toISOString(),
       sms_consent_ip: consentIp,
       sms_consent_language: hasPhone ? (smsConsentLanguage ?? null) : null,
+      weekly_email_consent_at:
+        body.weeklyNote === true ? new Date().toISOString() : null,
     });
 
     if (error) {
@@ -154,6 +157,12 @@ export async function POST(request: NextRequest) {
       { table: "leads", email: email.toLowerCase().trim() },
       request.cookies,
     );
+
+    queueWaitlistConfirmation({
+      email: email.toLowerCase().trim(),
+      name: hasName ? name : null,
+      weeklyNote: body.weeklyNote === true,
+    });
 
     // The server copies of the browser pixels' Lead, with the same event id
     // (the form sends it), so Meta and TikTok each count this signup once.

@@ -25,9 +25,13 @@ Now: design tweaks to the landing page (`claude/landing-design-tweaks`).
    **Status, December 26, 2026:** Meta is live. TikTok's server side is built the same way
    (`src/lib/tiktok/events-api.ts`; no-op until `TIKTOK_PIXEL_ID` and
    `TIKTOK_EVENTS_API_TOKEN` are set). Left: the GA4, Google Ads and TikTok tags in GTM.
-2. **Wire up email** — email-only leads (`leads.phone IS NULL`) are promised "We'll email
-   your invitation"; decide what a new signup receives (Resend contact sync exists, switched off).
-3. **Make ads** — `/lp/form`, `/lp/modal`, `/lp/phone-first` are ready as destinations.
+2. **Before sending any traffic to the page: update the confirmation email.** The first
+   version (`src/lib/email-campaigns/waitlist-confirmation.ts`) went live in December 2026
+   as a placeholder the founder is fine with for now. Rewrite it once the brand voice is
+   agreed. Still to build: the invitation email. The weekly email needs a postal address
+   (`EMAIL_POSTAL_ADDRESS`, not a home address), and the contact sync is switched off.
+3. **Make ads** — `/lp/form`, `/lp/modal`, `/lp/phone-first` are ready as destinations,
+   once item 2 is done.
    Paid launches stay founder-gated.
 4. **Privacy policy** — "Data Sharing" must name the AI processor (the FAQ says replies
    are read by AI) and reflect the email-first waitlist.

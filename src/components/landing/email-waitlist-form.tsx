@@ -87,6 +87,8 @@ export function EmailWaitlistForm({
           name: name.trim() || undefined,
           email: email.trim(),
           website,
+          // Every use of this form shows WAITLIST_NOTE.
+          weeklyNote: true,
           // Share attribution (?src=share-{archetype}); server validates.
           source: new URLSearchParams(window.location.search).get("src"),
         }),

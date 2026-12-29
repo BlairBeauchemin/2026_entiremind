@@ -97,6 +97,10 @@ export default function PrivacyPage() {
                 <li>Process your subscription payments</li>
                 <li>Communicate with you about your account</li>
                 <li>
+                  Email you your waitlist invitation and a short weekly note,
+                  which you can unsubscribe from at any time
+                </li>
+                <li>
                   Measure and improve our advertising, including understanding
                   which ads lead people to join
                 </li>

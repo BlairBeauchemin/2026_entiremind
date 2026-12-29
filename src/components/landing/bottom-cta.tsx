@@ -2,8 +2,7 @@
 
 import { EmailWaitlistForm } from "./email-waitlist-form";
 import { useWaitlistAsk } from "./signup-variant";
-
-const NOTE = "Free to join. Launch updates by email. Unsubscribe anytime.";
+import { WAITLIST_NOTE } from "./waitlist-note";
 
 // The final ask, on cobalt. "form": the second on-page form (the hero holds
 // the first), so someone who has read the whole page can join where they
@@ -24,7 +23,11 @@ export function BottomCTA() {
           // A linen panel on the cobalt band, holding the same light form
           // as the hero: cream fields and the cobalt button.
           <div className="mt-8 max-w-lg mx-auto bg-linen rounded-sm p-6 sm:p-8">
-            <EmailWaitlistForm location="bottom_cta" stacked note={NOTE} />
+            <EmailWaitlistForm
+              location="bottom_cta"
+              stacked
+              note={WAITLIST_NOTE}
+            />
           </div>
         ) : (
           <>
@@ -35,7 +38,9 @@ export function BottomCTA() {
             >
               Join the waitlist
             </button>
-            <p className="text-sm text-linen/85 mt-3 font-sans">{NOTE}</p>
+            <p className="text-sm text-linen/85 mt-3 font-sans">
+              {WAITLIST_NOTE}
+            </p>
           </>
         )}
       </div>
