@@ -11,6 +11,7 @@ import {
   isValidUSPhone,
 } from "@/lib/utils/phone";
 import { analytics, newEventId } from "@/lib/analytics";
+import { isValidEmail } from "@/lib/email-address";
 
 const SMS_CONSENT_LANGUAGE =
   "I agree to receive recurring automated SMS messages from Entiremind (up to 2 msgs/day depending on engagement). Msg & data rates may apply. Reply HELP for help or STOP to cancel. Consent not required for purchase.";
@@ -63,8 +64,7 @@ export function WaitlistModalSingle({
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!isValidEmail(email)) {
       setError("Please enter a valid email");
       return;
     }
@@ -267,7 +267,9 @@ export function WaitlistModalSingle({
                 </label>
 
                 {error && (
-                  <p className="text-sm text-destructive text-center">{error}</p>
+                  <p className="text-sm text-destructive text-center">
+                    {error}
+                  </p>
                 )}
 
                 <button

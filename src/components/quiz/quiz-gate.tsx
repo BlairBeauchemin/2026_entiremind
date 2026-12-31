@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { analytics, newEventId } from "@/lib/analytics";
+import { isValidEmail } from "@/lib/email-address";
 import { archetypeDisplayName } from "@/lib/persona/share";
 import type { PersonaProfile, QuizAnswers } from "@/lib/persona/types";
 
@@ -47,8 +48,8 @@ export function QuizGate({
     e.preventDefault();
     setError(null);
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Please enter a valid email");
+    if (!isValidEmail(email)) {
+      setError("That email doesn't look right. Please check it for typos.");
       return;
     }
     if (phone.trim()) {

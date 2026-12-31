@@ -4,8 +4,7 @@ import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { analytics, newEventId, type FormLocation } from "@/lib/analytics";
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isValidEmail } from "@/lib/email-address";
 
 type FieldErrors = { email?: string };
 
@@ -69,8 +68,9 @@ export function EmailWaitlistForm({
     setAlreadyJoined(false);
 
     const errors: FieldErrors = {};
-    if (!EMAIL_PATTERN.test(email.trim()))
-      errors.email = "Please enter a valid email address.";
+    if (!isValidEmail(email))
+      errors.email =
+        "That email doesn't look right. Please check it for typos.";
     setFieldErrors(errors);
     if (errors.email) return emailRef.current?.focus();
 

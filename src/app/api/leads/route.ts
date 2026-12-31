@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { saveAdSource } from "@/lib/ad-source";
+import { isValidEmail } from "@/lib/email-address";
 import { queueWaitlistConfirmation } from "@/lib/email-campaigns/waitlist-confirmation";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
@@ -72,8 +73,7 @@ export async function POST(request: NextRequest) {
     // and only send SMS to users who have sms_consent = true
 
     // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!isValidEmail(email)) {
       return NextResponse.json(
         { error: "Invalid email format" },
         { status: 400 },
