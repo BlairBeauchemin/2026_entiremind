@@ -1,11 +1,13 @@
 import { after } from "next/server";
-import { siteConfig } from "@/config/site";
+import { absoluteUrl, siteConfig } from "@/config/site";
+import { quizPath } from "@/lib/quiz-link";
 import { resendRequest } from "./providers/resend";
 
 /**
  * The email a person gets right after joining the waitlist. Sent once, only
- * for an address that is new to the list. Plain text on purpose: it should
- * read like a note from a person.
+ * for an address that is new to the list. Unstyled on purpose: it should read
+ * like a note from a person. The HTML version exists only for real bullets and
+ * a short quiz link.
  *
  * It only confirms the signup, so it carries no postal address. Anything
  * promotional added here would change that (see template.ts).
@@ -16,6 +18,8 @@ export interface NewSignup {
   name?: string | null;
   /** Whether the form they used told them about the weekly note. */
   weeklyNote: boolean;
+  /** Set when they haven't taken the quiz: links it to their signup. */
+  quizLeadId?: string;
 }
 
 export const SUBJECT = "You’re on the Entiremind list";
@@ -30,19 +34,53 @@ export function greetingName(name?: string | null): string | null {
 }
 
 export function renderWaitlistConfirmation(
-  signup: Pick<NewSignup, "name" | "weeklyNote">,
-): string {
+  signup: Pick<NewSignup, "name" | "weeklyNote" | "quizLeadId">,
+): { text: string; html: string } {
   const first = greetingName(signup.name);
-  return [
+  const moveIt =
+    "If this email landed in Promotions or spam, please move it to your primary inbox so you don’t miss your invitation.";
+  const quizLabel = "Take the two-minute quiz";
+  const quizWhy =
+    "to discover your manifestation archetype and the inner-critic pattern that may be getting in your way. You’ll see your full reading right away.";
+  const quizUrl = signup.quizLeadId
+    ? absoluteUrl(quizPath(signup.quizLeadId))
+    : null;
+
+  const opening = [
     first ? `Hi ${first},` : "Hi,",
-    "Thanks for joining the Entiremind waitlist. You’re in, and there’s nothing else you need to do.",
+    "Thanks for joining the Entiremind waitlist. You’re in.",
+  ];
+  const closing = [
     signup.weeklyNote
       ? "I’ll email your invitation when access opens. You’ll also get a short weekly note from me once it starts, and you can unsubscribe from that anytime."
       : "I’ll email your invitation when access opens.",
-    "Here’s something to think about in the meantime: what would you like to be true a year from now?",
     "Blair\nEntiremind",
     "P.S. If you didn’t sign up, or you’ve changed your mind, just reply and I’ll take you off the list.",
-  ].join("\n\n");
+  ];
+  // One thing to do reads better as a sentence than as a list of one.
+  const steps = "Two quick steps to get started:";
+  const p = (text: string) => `<p>${text.replace("\n", "<br>")}</p>`;
+
+  return {
+    text: [
+      ...opening,
+      ...(quizUrl
+        ? [steps, `• ${moveIt}\n\n• ${quizLabel} ${quizWhy}\n  ${quizUrl}`]
+        : [moveIt]),
+      ...closing,
+    ].join("\n\n"),
+    // Safe unescaped: the name is letters only, and the rest is ours.
+    html: [
+      ...opening.map(p),
+      ...(quizUrl
+        ? [
+            p(steps),
+            `<ul><li style="margin-bottom:10px">${moveIt}</li><li><a href="${quizUrl}">${quizLabel}</a> ${quizWhy}</li></ul>`,
+          ]
+        : [p(moveIt)]),
+      ...closing.map(p),
+    ].join("\n"),
+  };
 }
 
 /** Never throws: the signup is already saved. */
@@ -57,7 +95,7 @@ export async function sendWaitlistConfirmation(
       to: [signup.email],
       reply_to: siteConfig.supportEmail,
       subject: SUBJECT,
-      text: renderWaitlistConfirmation(signup),
+      ...renderWaitlistConfirmation(signup),
     });
   } catch (err) {
     console.error("Waitlist confirmation email failed:", err);

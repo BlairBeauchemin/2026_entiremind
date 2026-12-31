@@ -41,17 +41,31 @@ describe("waitlist confirmation", () => {
       renderWaitlistConfirmation({
         name: "http://spam.example",
         weeklyNote: true,
-      }),
+      }).text,
     ).toMatch(/^Hi,\n/);
   });
 
   it("mentions the weekly note only to people whose form did", () => {
-    expect(renderWaitlistConfirmation({ weeklyNote: true })).toContain(
+    expect(renderWaitlistConfirmation({ weeklyNote: true }).text).toContain(
       "weekly",
     );
-    expect(renderWaitlistConfirmation({ weeklyNote: false })).not.toContain(
-      "weekly",
-    );
+    expect(
+      renderWaitlistConfirmation({ weeklyNote: false }).text,
+    ).not.toContain("weekly");
+  });
+
+  it("invites people to the quiz with their own link, unless they took it", () => {
+    const id = "3f0c9d3e-6a55-4b0e-9a55-0f6f3f2d9b11";
+    const invited = renderWaitlistConfirmation({
+      weeklyNote: true,
+      quizLeadId: id,
+    });
+    const link = `https://www.entiremind.com/quiz?lead=${id}`;
+    expect(invited.text).toContain(link);
+    expect(invited.html).toContain(`<a href="${link}">`);
+    const took = renderWaitlistConfirmation({ weeklyNote: true });
+    expect(took.text + took.html).not.toContain("quiz");
+    expect(took.text).toContain("Promotions");
   });
 
   it("sends one email to the person, with replies going to support", async () => {

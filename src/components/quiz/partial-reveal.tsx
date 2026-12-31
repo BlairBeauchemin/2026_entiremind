@@ -17,10 +17,15 @@ import type { PersonaProfile } from "@/lib/persona/types";
 export function PartialReveal({
   profile,
   onUnlock,
+  onList = false,
+  saving = false,
   transitionMs = 1800,
 }: {
   profile: PersonaProfile;
   onUnlock: () => void;
+  /** Already on the waitlist, so no email is asked for next. */
+  onList?: boolean;
+  saving?: boolean;
   transitionMs?: number;
 }) {
   const [revealed, setRevealed] = useState(false);
@@ -95,13 +100,16 @@ export function PartialReveal({
         <Button
           type="button"
           onClick={onUnlock}
+          disabled={saving}
           className="w-full h-12 bg-cobalt hover:bg-cobalt-deep text-linen rounded-sm font-medium"
         >
-          Unlock my full reading
+          {onList ? "Show me my full reading" : "Unlock my full reading"}
         </Button>
-        <p className="text-xs text-muted">
-          Free. We&apos;ll ask for your email so it&apos;s yours to keep.
-        </p>
+        {!onList && (
+          <p className="text-xs text-muted">
+            Free. We&apos;ll ask for your email so it&apos;s yours to keep.
+          </p>
+        )}
       </div>
     </motion.div>
   );

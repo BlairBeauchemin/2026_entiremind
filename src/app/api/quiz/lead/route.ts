@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase";
 import { saveAdSource } from "@/lib/ad-source";
-import { queueWaitlistConfirmation } from "@/lib/email-campaigns/waitlist-confirmation";
+import {
+  greetingName,
+  queueWaitlistConfirmation,
+} from "@/lib/email-campaigns/waitlist-confirmation";
 import { isLeadWriteThrottled } from "@/lib/lead-throttle";
 import { eventIdOrNew, metaContextFrom, queueMetaEvent } from "@/lib/meta/capi";
 import { queueTikTokEvent, tiktokContextFrom } from "@/lib/tiktok/events-api";
@@ -50,22 +53,30 @@ const quizAnswersSchema = z.object({
   tone_preference: z.enum(TONE_PREFERENCES),
 });
 
-const payloadSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(320),
-  name: z.string().trim().max(200).optional().default(""),
-  phone: z.string().trim().max(20).optional().default(""),
-  smsConsent: z.boolean().optional().default(false),
-  smsConsentLanguage: z.string().max(1000).optional(),
-  answers: quizAnswersSchema,
-  /** Share attribution — validated against the share-slug allowlist below. */
-  source: z.string().max(40).optional(),
-  /** The id the browser also sends with its Pixel Lead (Meta dedup). */
-  eventId: z.string().max(64).optional(),
-  /** The form told them about the weekly note. */
-  weeklyNote: z.boolean().optional().default(false),
-  /** Honeypot — humans never see this field; bots that fill it get a 200 no-op. */
-  website: z.string().optional().default(""),
-});
+const payloadSchema = z
+  .object({
+    /**
+     * Someone already on the waitlist, following the link from the thank-you
+     * page or their confirmation email. Replaces the email. It is random, so it
+     * can't be guessed, and all it allows is saving quiz answers.
+     */
+    leadId: z.string().uuid().optional(),
+    email: z.string().trim().toLowerCase().email().max(320).optional(),
+    name: z.string().trim().max(200).optional().default(""),
+    phone: z.string().trim().max(20).optional().default(""),
+    smsConsent: z.boolean().optional().default(false),
+    smsConsentLanguage: z.string().max(1000).optional(),
+    answers: quizAnswersSchema,
+    /** Share attribution — validated against the share-slug allowlist below. */
+    source: z.string().max(40).optional(),
+    /** The id the browser also sends with its Pixel Lead (Meta dedup). */
+    eventId: z.string().max(64).optional(),
+    /** The form told them about the weekly note. */
+    weeklyNote: z.boolean().optional().default(false),
+    /** Honeypot — humans never see this field; bots that fill it get a 200 no-op. */
+    website: z.string().optional().default(""),
+  })
+  .refine((p) => p.leadId || p.email);
 
 /** Client-supplied attribution: only known share sources survive; else 'quiz'. */
 function validateSource(source: string | undefined): string {
@@ -81,6 +92,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid input" }, { status: 400 });
     }
     const {
+      leadId,
       email,
       name,
       phone,
@@ -143,6 +155,31 @@ export async function POST(request: NextRequest) {
       quiz_version: QUIZ_VERSION,
       quiz_completed_at: now,
     };
+
+    if (leadId) {
+      // Already counted as a lead and already emailed: only save the answers.
+      const { data: lead, error } = await supabase
+        .from("leads")
+        .update(quizFields)
+        .eq("id", leadId)
+        .select("name")
+        .maybeSingle();
+      if (error) {
+        console.error("Quiz lead update failed:", error);
+        return NextResponse.json({ error: "Failed to save" }, { status: 500 });
+      }
+      if (!lead) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+      return NextResponse.json({
+        success: true,
+        archetype: profile.archetype,
+        name: greetingName(lead.name) ?? "",
+      });
+    }
+    if (!email) {
+      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+    }
 
     const { data: existing } = await supabase
       .from("leads")

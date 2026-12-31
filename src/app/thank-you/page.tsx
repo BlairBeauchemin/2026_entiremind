@@ -1,6 +1,8 @@
 import { Navigation } from "@/components/landing/navigation";
 import { Footer } from "@/components/landing/footer";
 import { Check } from "lucide-react";
+import Link from "next/link";
+import { quizPath } from "@/lib/quiz-link";
 
 export const metadata = {
   title: "You're on the list | Entiremind",
@@ -12,9 +14,9 @@ export const metadata = {
 export default async function ThankYouPage({
   searchParams,
 }: {
-  searchParams: Promise<{ via?: string }>;
+  searchParams: Promise<{ via?: string; lead?: string }>;
 }) {
-  const { via } = await searchParams;
+  const { via, lead } = await searchParams;
   const viaEmail = via === "email";
 
   return (
@@ -37,10 +39,29 @@ export default async function ThankYouPage({
           </h1>
 
           {viaEmail ? (
-            <p className="text-lg text-muted font-light leading-relaxed mb-4">
-              You&apos;re in. We just sent you a quick hello. If you don&apos;t
-              see it, check your spam folder.
-            </p>
+            <>
+              <p className="text-lg text-muted leading-relaxed">
+                Two quick steps to get started:
+              </p>
+              <ol className="mt-10 space-y-8 text-left">
+                <Step number="01" title="Find our email.">
+                  We just sent you a quick hello. If it&apos;s in Promotions or
+                  spam, please move it to your primary inbox so you don&apos;t
+                  miss your invitation.
+                </Step>
+                <Step number="02" title="Take the two-minute quiz.">
+                  Discover your manifestation archetype and the inner-critic
+                  pattern that may be getting in your way. It&apos;s eight quick
+                  questions, and you&apos;ll see your full reading right away.
+                </Step>
+              </ol>
+              <Link
+                href={quizPath(lead)}
+                className="mt-10 inline-block bg-cobalt text-linen px-10 py-4 rounded-sm text-lg font-medium hover:bg-cobalt-deep transition-all duration-300"
+              >
+                Take the quiz
+              </Link>
+            </>
           ) : (
             <>
               <p className="text-lg text-muted font-light leading-relaxed mb-4">
@@ -57,5 +78,27 @@ export default async function ThankYouPage({
 
       <Footer />
     </div>
+  );
+}
+
+function Step({
+  number,
+  title,
+  children,
+}: {
+  number: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex gap-4">
+      <span className="font-serif italic text-cobalt text-xl w-7 shrink-0 leading-snug">
+        {number}
+      </span>
+      <div>
+        <h2 className="font-serif text-xl text-ink leading-snug">{title}</h2>
+        <p className="mt-2 text-base text-muted leading-relaxed">{children}</p>
+      </div>
+    </li>
   );
 }

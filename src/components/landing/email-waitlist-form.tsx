@@ -111,7 +111,10 @@ export function EmailWaitlistForm({
         modal_version: version,
         form_location: location,
       });
-      router.push("/thank-you?via=email");
+      const { leadId } = await response.json().catch(() => ({}));
+      router.push(
+        `/thank-you?via=email${typeof leadId === "string" ? `&lead=${leadId}` : ""}`,
+      );
     } catch {
       setFormError(
         "Something went wrong on our side. Please try again in a moment.",

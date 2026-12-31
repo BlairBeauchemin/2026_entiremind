@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   updatePayloads: [] as Record<string, unknown>[],
   insertPayloads: [] as Record<string, unknown>[],
   throttled: vi.fn(),
+  metaEvent: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -16,7 +17,12 @@ vi.mock("@/lib/supabase", () => ({
       }),
       update: (payload: Record<string, unknown>) => {
         mocks.updatePayloads.push(payload);
-        return { eq: () => Promise.resolve({ error: null }) };
+        return {
+          eq: () =>
+            Object.assign(Promise.resolve({ error: null }), {
+              select: () => ({ maybeSingle: mocks.maybeSingle }),
+            }),
+        };
       },
       insert: (payload: Record<string, unknown>) => {
         mocks.insertPayloads.push(payload);
@@ -24,6 +30,11 @@ vi.mock("@/lib/supabase", () => ({
       },
     }),
   }),
+}));
+
+vi.mock("@/lib/meta/capi", async (original) => ({
+  ...(await original<typeof import("@/lib/meta/capi")>()),
+  queueMetaEvent: mocks.metaEvent,
 }));
 
 vi.mock("@/lib/lead-throttle", () => ({
@@ -60,6 +71,7 @@ describe("POST /api/quiz/lead", () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
     mocks.maybeSingle.mockReset();
     mocks.throttled.mockReset().mockResolvedValue(false);
+    mocks.metaEvent.mockReset();
     mocks.updatePayloads.length = 0;
     mocks.insertPayloads.length = 0;
   });
@@ -109,6 +121,34 @@ describe("POST /api/quiz/lead", () => {
     expect(insert.sms_consent).toBe(true);
     expect(insert.phone).toBe("+15551234567");
     expect(insert.archetype).toBeTruthy();
+  });
+
+  it("saves a waitlist member's answers to their signup, without counting a new lead", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { name: "Ana Ruiz" } });
+
+    const res = await POST(
+      quizRequest({
+        email: undefined,
+        leadId: "3f0c9d3e-6a55-4b0e-9a55-0f6f3f2d9b11",
+      }),
+    );
+
+    expect(await res.json()).toMatchObject({ success: true, name: "Ana" });
+    expect(mocks.updatePayloads).toHaveLength(1);
+    expect(mocks.insertPayloads).toHaveLength(0);
+    expect(mocks.metaEvent).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown signup, and a request with neither id nor email", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: null });
+    const unknown = await POST(
+      quizRequest({
+        email: undefined,
+        leadId: "3f0c9d3e-6a55-4b0e-9a55-0f6f3f2d9b11",
+      }),
+    );
+    expect(unknown.status).toBe(404);
+    expect((await POST(quizRequest({ email: undefined }))).status).toBe(400);
   });
 
   it("returns 429 when the lead-write throttle trips", async () => {
