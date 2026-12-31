@@ -17,9 +17,12 @@ import type { PersonaProfile } from "@/lib/persona/types";
 export function FullReveal({
   profile,
   name,
+  onList = false,
 }: {
   profile: PersonaProfile;
   name: string;
+  /** Joined the waitlist before the quiz, so they already know what to expect. */
+  onList?: boolean;
 }) {
   const content = buildRevealContent(profile, { name });
 
@@ -75,6 +78,12 @@ export function FullReveal({
         <ShareResult archetype={profile.archetype} />
         <p className="text-xs text-muted">
           You&apos;re on the list. We&apos;ll email you when access opens.{" "}
+          {!onList && (
+            <>
+              If our emails land in Promotions or spam, please move them to your
+              primary inbox.{" "}
+            </>
+          )}
           <Link href="/" className="underline hover:text-cobalt">
             Back to Entiremind
           </Link>

@@ -17,11 +17,12 @@ export const metadata: Metadata = {
 export default async function QuizPage({
   searchParams,
 }: {
-  searchParams: Promise<{ src?: string }>;
+  searchParams: Promise<{ src?: string; lead?: string }>;
 }) {
   // Share attribution: /archetype/[slug] CTAs link /quiz?src=share-{slug}.
   // Validated again server-side in /api/quiz/lead — this is display plumbing.
-  const { src } = await searchParams;
+  // `lead` is set on links for people already on the waitlist (quizUrl).
+  const { src, lead } = await searchParams;
   return (
     <div className="min-h-screen bg-linen text-ink font-sans relative selection:bg-cobalt-wash selection:text-cobalt-deep">
       {/* Background grain */}
@@ -42,7 +43,7 @@ export default async function QuizPage({
         <main className="flex-1 flex items-center justify-center px-6 pb-12">
           <div className="w-full max-w-sm">
             <div className="bg-surface rounded-sm border border-rule p-8">
-              <PublicQuizFlow src={src ?? null} />
+              <PublicQuizFlow src={src ?? null} leadId={lead ?? null} />
             </div>
           </div>
         </main>

@@ -87,7 +87,14 @@ function loadStored(): StoredState | null {
   }
 }
 
-export function PublicQuizFlow({ src }: { src: string | null }) {
+export function PublicQuizFlow({
+  src,
+  leadId,
+}: {
+  src: string | null;
+  /** Someone already on the waitlist: save to their signup and skip the gate. */
+  leadId: string | null;
+}) {
   const router = useRouter();
   const stored = useMemo(loadStored, []);
 
@@ -163,6 +170,30 @@ export function PublicQuizFlow({ src }: { src: string | null }) {
     if (next) {
       analytics.quizStep(currentStep, stepIndex + 1);
       setCurrentStep(next);
+    }
+  };
+
+  const [saving, setSaving] = useState(false);
+
+  // From the partial reveal: straight to the full reading for someone already
+  // on the list. If their signup can't be found, the gate asks as usual.
+  const unlock = async () => {
+    if (!leadId) return goToNext();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/quiz/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId, answers }),
+      });
+      if (!res.ok) throw new Error("not saved");
+      const { name } = await res.json();
+      setUnlockedName(name);
+      setCurrentStep("full_reveal");
+    } catch {
+      goToNext();
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -296,7 +327,9 @@ export function PublicQuizFlow({ src }: { src: string | null }) {
           <PartialReveal
             key="partial_reveal"
             profile={profile}
-            onUnlock={goToNext}
+            onUnlock={unlock}
+            onList={Boolean(leadId)}
+            saving={saving}
           />
         )}
         {currentStep === "gate" && profile && answers && (
@@ -317,6 +350,7 @@ export function PublicQuizFlow({ src }: { src: string | null }) {
             key="full_reveal"
             profile={profile}
             name={unlockedName ?? ""}
+            onList={Boolean(leadId)}
           />
         )}
       </AnimatePresence>

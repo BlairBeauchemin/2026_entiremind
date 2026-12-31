@@ -125,18 +125,22 @@ export async function POST(request: NextRequest) {
     // Insert lead into database. SMS consent only means something alongside
     // a phone number, so an email-only signup records consent as false (with
     // when and from where, as the quiz does for its phone-less leads).
-    const { error } = await supabase.from("leads").insert({
-      name: hasName ? name.trim() : null,
-      email: email.toLowerCase().trim(),
-      phone: hasPhone ? phone.trim() : null,
-      source: validatedSource,
-      sms_consent: hasPhone ? smsConsent === true : false,
-      sms_consent_timestamp: new Date().toISOString(),
-      sms_consent_ip: consentIp,
-      sms_consent_language: hasPhone ? (smsConsentLanguage ?? null) : null,
-      weekly_email_consent_at:
-        body.weeklyNote === true ? new Date().toISOString() : null,
-    });
+    const { data: lead, error } = await supabase
+      .from("leads")
+      .insert({
+        name: hasName ? name.trim() : null,
+        email: email.toLowerCase().trim(),
+        phone: hasPhone ? phone.trim() : null,
+        source: validatedSource,
+        sms_consent: hasPhone ? smsConsent === true : false,
+        sms_consent_timestamp: new Date().toISOString(),
+        sms_consent_ip: consentIp,
+        sms_consent_language: hasPhone ? (smsConsentLanguage ?? null) : null,
+        weekly_email_consent_at:
+          body.weeklyNote === true ? new Date().toISOString() : null,
+      })
+      .select("id")
+      .single();
 
     if (error) {
       if (error.code === "23505") {
@@ -162,6 +166,7 @@ export async function POST(request: NextRequest) {
       email: email.toLowerCase().trim(),
       name: hasName ? name : null,
       weeklyNote: body.weeklyNote === true,
+      quizLeadId: lead.id,
     });
 
     // The server copies of the browser pixels' Lead, with the same event id
@@ -184,7 +189,8 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(
-      { success: true, message: "Lead captured" },
+      // Lets the quiz save to this signup without asking for the email again.
+      { success: true, message: "Lead captured", leadId: lead.id },
       { status: 201 },
     );
   } catch (error) {
