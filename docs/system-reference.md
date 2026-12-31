@@ -723,7 +723,7 @@ Plan: `docs/prds/../plans/2026-07-04-monetization-growth.md`. Migration: `020_va
 **Ad source (`src/lib/ad-source.ts`, migration `031_ad_source.sql`):**
 
 - The middleware keeps a tagged visit's UTM tags, platform and landing page in our own `em_ad_source` cookie for 90 days (latest tagged visit wins; click ids are never kept). It is copied to `leads.ad_source` at signup and `users.ad_source` when the trial starts, only if empty.
-- **Every ad link needs tags.** In Meta's "URL parameters" field: `utm_source=meta&utm_medium=paid&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}`. IDs, not names, so renaming an ad doesn't break the match with its spend.
+- **Every ad link needs tags.** In Meta's "URL parameters" field: `utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}`. IDs, not names, so renaming an ad doesn't break the match with its spend. `facebook`, not `meta`, because Google's social source list lacks `meta` and GA4 wouldn't count it as Paid Social.
 - CAC = ad spend by `utm_content` / paying users with that `ad_source`; LTV joins the same users to Stripe. Start from `users.ad_source`, falling back to the lead with the same email.
 
 #### Curated Quote Library + Weekly Email Editions
